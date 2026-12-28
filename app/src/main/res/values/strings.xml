@@ -1,0 +1,41 @@
+<resources>
+    <string name="app_name">Measure</string>
+    <string name="tab_measure">Measure</string>
+    <string name="tab_level">Level</string>
+
+    <string name="undo">Undo</string>
+    <string name="clear">Clear</string>
+    <string name="add_point">Add point</string>
+    <string name="take_photo">Save photo</string>
+    <string name="switch_units">Switch units</string>
+    <string name="copy">Copy</string>
+    <string name="done">Done</string>
+    <string name="length">Length</string>
+    <string name="area">Area</string>
+    <string name="photo_saved">Saved to Pictures/Measure</string>
+    <string name="photo_failed">Couldn\'t save the photo</string>
+
+    <string name="hint_starting">Starting camera</string>
+    <string name="hint_find_surface">Move your phone slowly to find a surface</string>
+    <string name="hint_first_point">Aim at a corner or edge and add a point</string>
+    <string name="hint_dark">Too dark. Turn on more light</string>
+    <string name="hint_fast">Moving too fast. Slow down</string>
+    <string name="hint_plain">Not enough detail here. Aim at something textured</string>
+    <string name="hint_camera_busy">Another app is using the camera</string>
+
+    <string name="permission_title">Measure needs the camera</string>
+    <string name="permission_body">The camera finds surfaces and tracks how the phone moves. Images stay on your phone unless you save a photo.</string>
+    <string name="permission_action">Allow camera</string>
+    <string name="install_title">Google Play Services for AR needed</string>
+    <string name="install_body">Measuring relies on it. Install or update it to continue.</string>
+    <string name="install_action">Install</string>
+    <string name="unsupported_title">This phone can\'t measure with AR</string>
+    <string name="unsupported_body">It doesn\'t support Google\'s ARCore. The level still works.</string>
+    <string name="error_title">Couldn\'t start measuring</string>
+    <string name="error_body">Check your internet connection, close other apps that use the camera, then try again.</string>
+    <string name="error_action">Try again</string>
+
+    <string name="level_tap_to_zero">Tap to set this angle as zero</string>
+    <string name="level_tap_to_reset">Tap to reset zero</string>
+    <string name="level_no_sensor">This phone has no motion sensor for the level.</string>
+</resources>
