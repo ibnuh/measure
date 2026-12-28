@@ -79,7 +79,17 @@ class MathTest {
         assertEquals(10f, (Tilt.from(v(s, 0, c), null) as Tilt.Flat).right, 0.01f)
         assertEquals(10f, (Tilt.from(v(s, c, 0), null) as Tilt.Upright).degrees, 0.01f)
         // On its side, ten degrees past.
-        assertEquals(10f, (Tilt.from(v(c, -s, 0), null) as Tilt.Upright).degrees, 0.01f)
+        val side = Tilt.from(v(c, -s, 0), null) as Tilt.Upright
+        assertEquals(10f, side.degrees, 0.01f)
+        assertEquals(100f, side.turn, 0.01f)
+    }
+
+    @Test fun `zero keeps the edge the phone stands on`() {
+        for (edge in listOf(-90f, 0f, 90f, 180f)) {
+            val tilt = Tilt.Upright(edge + 7f).relativeTo(Tilt.Upright(3f)) as Tilt.Upright
+            assertEquals(4f, tilt.degrees, 0.01f)
+            assertEquals(edge, tilt.nearestEdge, 0.01f)
+        }
     }
 
     @Test fun `tilt kind does not flicker and zero applies`() {

@@ -1,11 +1,12 @@
 package com.ibnuh.measure.level
 
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.view.Surface
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -16,8 +17,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -71,18 +74,23 @@ fun LevelScreen() {
 
     var raw by remember { mutableStateOf<Tilt?>(null) }
     var zero by remember { mutableStateOf<Tilt?>(null) }
+    var displayTurn by remember { mutableFloatStateOf(0f) }
+
+    // The rest of the app stays in portrait. The level follows the phone onto any edge.
+    val activity = LocalActivity.current
+    DisposableEffect(activity) {
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+        onDispose { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+    }
 
     LifecycleResumeEffect(sensor) {
         var up: Vec3? = null
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
                 val (x, y, z) = event.values
-                val now = when (view.display?.rotation) {
-                    Surface.ROTATION_90 -> Vec3(-y, x, z)
-                    Surface.ROTATION_180 -> Vec3(-x, -y, z)
-                    Surface.ROTATION_270 -> Vec3(y, -x, z)
-                    else -> Vec3(x, y, z)
-                }
+                val now = Vec3(x, y, z)
+                // Surface.ROTATION_90 is 1 and so on, counting counterclockwise turns.
+                displayTurn = (view.display?.rotation ?: 0) * 90f
                 val smooth = up?.let { lerp(it, now, 0.2f) } ?: now
                 up = smooth
                 val tilt = Tilt.from(smooth, raw)
@@ -117,9 +125,12 @@ fun LevelScreen() {
             contentAlignment = Alignment.Center,
         ) {
             Canvas(Modifier.fillMaxSize()) {
-                when (tilt) {
-                    is Tilt.Upright -> drawGround(tilt)
-                    is Tilt.Flat -> drawBubbles(tilt)
+                // Tilt is in the phone's axes, so undo the display's rotation.
+                rotate(-displayTurn) {
+                    when (tilt) {
+                        is Tilt.Upright -> drawGround(tilt)
+                        is Tilt.Flat -> drawBubbles(tilt)
+                    }
                 }
             }
             val degrees = when (tilt) {
@@ -143,7 +154,7 @@ fun LevelScreen() {
 /** White below a line that stays parallel to the ground. */
 private fun DrawScope.drawGround(tilt: Tilt.Upright) {
     val reach = hypot(size.width, size.height)
-    rotate(if (tilt.isLevel) 0f else tilt.degrees) {
+    rotate(if (tilt.isLevel) tilt.nearestEdge else tilt.turn) {
         drawRect(Color.White, Offset(center.x - reach, center.y), Size(reach * 2, reach))
     }
 }
