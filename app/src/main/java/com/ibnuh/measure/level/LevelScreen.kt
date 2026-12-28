@@ -1,12 +1,10 @@
 package com.ibnuh.measure.level
 
 import android.content.Context
-import android.content.pm.ActivityInfo
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -17,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -36,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
@@ -57,7 +55,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 @Composable
-fun LevelScreen() {
+fun LevelScreen(showTenths: Boolean) {
     val context = LocalContext.current
     val view = LocalView.current
     val haptics = LocalHapticFeedback.current
@@ -75,13 +73,6 @@ fun LevelScreen() {
     var raw by remember { mutableStateOf<Tilt?>(null) }
     var zero by remember { mutableStateOf<Tilt?>(null) }
     var displayTurn by remember { mutableFloatStateOf(0f) }
-
-    // The rest of the app stays in portrait. The level follows the phone onto any edge.
-    val activity = LocalActivity.current
-    DisposableEffect(activity) {
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
-        onDispose { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
-    }
 
     LifecycleResumeEffect(sensor) {
         var up: Vec3? = null
@@ -136,9 +127,10 @@ fun LevelScreen() {
             val degrees = when (tilt) {
                 is Tilt.Upright -> abs(tilt.degrees)
                 is Tilt.Flat -> tilt.degrees
-            }.roundToInt()
+            }
+            val number = if (showTenths) String.format(LocalConfiguration.current.locales[0], "%.1f", degrees) else "${degrees.roundToInt()}"
             Text(
-                "$degrees°",
+                "$number°",
                 Modifier.graphicsLayer { blendMode = BlendMode.Difference },
                 color = Color.White,
                 style = TextStyle(fontSize = 88.sp, fontWeight = FontWeight.Light, fontFeatureSettings = "tnum"),

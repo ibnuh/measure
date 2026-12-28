@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.RectF
 import android.net.Uri
 import android.opengl.GLSurfaceView
@@ -16,6 +17,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +43,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -106,7 +109,8 @@ private fun ArView(model: MeasureViewModel) {
     val scope = rememberCoroutineScope()
     val measurer = model.measurer
     val status by measurer.status.collectAsStateWithLifecycle()
-    val units by model.units.collectAsStateWithLifecycle()
+    val settings by model.settings.settings.collectAsStateWithLifecycle()
+    val units = settings.units
     val painter = remember(density) { LabelPainter(density) }
     var selected by remember { mutableStateOf<Reading?>(null) }
 
@@ -137,46 +141,79 @@ private fun ArView(model: MeasureViewModel) {
         AndroidView({ glView }, Modifier.fillMaxSize())
         Labels(model, painter, units) { selected = it }
 
-        Box(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                RoundButton(
-                    R.drawable.ic_undo, R.string.undo, measurer::undo, enabled = status.canUndo,
-                )
-                RoundButton(
-                    R.drawable.ic_clear, R.string.clear, measurer::clear, enabled = !status.isEmpty && status.canUndo,
-                )
-            }
-            hintText(status.hint)?.let {
-                Pill(it, Modifier.align(Alignment.TopCenter).padding(top = 72.dp))
-            }
+        val undo = @Composable {
+            RoundButton(R.drawable.ic_undo, R.string.undo, measurer::undo, enabled = status.canUndo)
+        }
+        val clear = @Composable {
+            RoundButton(
+                R.drawable.ic_clear, R.string.clear, measurer::clear, enabled = !status.isEmpty && status.canUndo,
+            )
+        }
+        val switchUnits = @Composable {
+            RoundButton(
+                R.drawable.ic_ruler, R.string.switch_units,
+                onClick = { model.settings.update { copy(units = units.other) } },
+            )
+        }
+        val addPoint = @Composable {
+            RoundButton(
+                R.drawable.ic_add, R.string.add_point,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    measurer.placePoint()
+                },
+                enabled = status.canPlace, prominent = true, size = 76.dp,
+            )
+        }
+        val takePhoto = @Composable {
+            RoundButton(
+                R.drawable.ic_photo, R.string.take_photo,
+                onClick = {
+                    val readings = measurer.readings.value
+                    scope.launch {
+                        val saved = savePhoto(context.applicationContext, glView) { painter.draw(it, readings, units) }
+                        val message = if (saved) R.string.photo_saved else R.string.photo_failed
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    }
+                },
+            )
+        }
 
-            // Leaves room for the tab bar underneath.
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 72.dp)) {
-                RoundButton(
-                    R.drawable.ic_ruler, R.string.switch_units, model::switchUnits,
-                    Modifier.align(Alignment.CenterStart),
-                )
-                RoundButton(
-                    R.drawable.ic_add, R.string.add_point,
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        measurer.placePoint()
-                    },
-                    Modifier.align(Alignment.Center),
-                    enabled = status.canPlace, prominent = true, size = 76.dp,
-                )
-                RoundButton(
-                    R.drawable.ic_photo, R.string.take_photo,
-                    onClick = {
-                        val readings = measurer.readings.value
-                        scope.launch {
-                            val saved = savePhoto(context.applicationContext, glView) { painter.draw(it, readings, units) }
-                            val message = if (saved) R.string.photo_saved else R.string.photo_failed
-                            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-                        }
-                    },
+        val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+        Box(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
+            hintText(status.hint)?.let {
+                Pill(it, Modifier.align(Alignment.TopCenter).padding(top = if (landscape) 0.dp else 72.dp))
+            }
+            if (landscape) {
+                // Along the sides: under the middle, the add button would cover the reticle.
+                Column(Modifier.align(Alignment.TopStart), Arrangement.spacedBy(16.dp)) {
+                    undo()
+                    clear()
+                }
+                Column(
                     Modifier.align(Alignment.CenterEnd),
-                )
+                    Arrangement.spacedBy(20.dp),
+                    Alignment.CenterHorizontally,
+                ) {
+                    switchUnits()
+                    addPoint()
+                    takePhoto()
+                }
+            } else {
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                    undo()
+                    clear()
+                }
+                // Leaves room for the tab bar underneath.
+                Row(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 72.dp),
+                    Arrangement.SpaceBetween,
+                    Alignment.CenterVertically,
+                ) {
+                    switchUnits()
+                    addPoint()
+                    takePhoto()
+                }
             }
         }
     }

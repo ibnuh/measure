@@ -16,7 +16,12 @@ private val colors = darkColorScheme(
     onBackground = Color.White,
     surface = Ink,
     onSurface = Color.White,
+    onSurfaceVariant = Color(0xFFB4B8C2),
     surfaceContainerHigh = Ink,
+    surfaceContainerHighest = Color(0xFF2A2D35),
+    secondaryContainer = Color(0xFF4A3D14),
+    onSecondaryContainer = Color(0xFFFFE08A),
+    outline = Color(0xFF7C818D),
 )
 
 /** Always dark: the camera and the level fill the screen. */

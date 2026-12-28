@@ -1,9 +1,12 @@
 package com.ibnuh.measure
 
+import android.content.pm.ActivityInfo
 import android.graphics.Color.TRANSPARENT
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -24,6 +27,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -32,15 +37,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ibnuh.measure.level.LevelScreen
 import com.ibnuh.measure.measure.MeasureScreen
 import com.ibnuh.measure.measure.MeasureViewModel
+import com.ibnuh.measure.settings.SettingsScreen
 import com.ibnuh.measure.ui.Ink
 import com.ibnuh.measure.ui.MeasureTheme
+import com.ibnuh.measure.ui.RoundButton
 
 class MainActivity : ComponentActivity() {
     private val measureModel: MeasureViewModel by viewModels()
@@ -60,16 +71,43 @@ private enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val i
 @Composable
 private fun App(model: MeasureViewModel) {
     var tab by rememberSaveable { mutableStateOf(Tab.MEASURE) }
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        when (tab) {
-            Tab.MEASURE -> MeasureScreen(model)
-            Tab.LEVEL -> LevelScreen()
-        }
-        TabBar(
-            tab, { tab = it },
-            Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 12.dp),
-        )
+    var inSettings by rememberSaveable { mutableStateOf(false) }
+    val settings by model.settings.settings.collectAsStateWithLifecycle()
+
+    // Settings keeps the orientation of the tab it was opened from.
+    val rotates = if (tab == Tab.MEASURE) settings.rotateMeasure else settings.rotateLevel
+    val activity = LocalActivity.current
+    LaunchedEffect(activity, rotates) {
+        activity?.requestedOrientation =
+            if (rotates) ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     }
+
+    val haptics = LocalHapticFeedback.current
+    CompositionLocalProvider(LocalHapticFeedback provides if (settings.vibrate) haptics else NoHaptics) {
+        if (inSettings) {
+            BackHandler { inSettings = false }
+            SettingsScreen(model.settings, onBack = { inSettings = false })
+            return@CompositionLocalProvider
+        }
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            when (tab) {
+                Tab.MEASURE -> MeasureScreen(model)
+                Tab.LEVEL -> LevelScreen(settings.levelTenths)
+            }
+            Row(
+                Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 12.dp),
+                Arrangement.spacedBy(8.dp),
+                Alignment.CenterVertically,
+            ) {
+                TabBar(tab, { tab = it })
+                RoundButton(R.drawable.ic_settings, R.string.settings, { inSettings = true })
+            }
+        }
+    }
+}
+
+private object NoHaptics : HapticFeedback {
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
 }
 
 @Composable

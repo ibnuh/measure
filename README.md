@@ -6,6 +6,7 @@ An Android app that measures real things with the camera, plus a level. Built wi
 
 - **Measure**: aim the ring at a surface, tap **+** to start, aim at the other end, tap **+** again. Starting on an existing point snaps to it, and closing a shape shows its area. Tap a value to see it in both unit systems or copy it.
 - **Level**: stand the phone on an edge or lay it flat. Tap to use the current angle as zero.
+- **Settings** (next to the tabs): units, which tabs rotate with the phone, tenths of a degree on the level, and vibration.
 
 Measuring needs a [phone that supports ARCore](https://developers.google.com/ar/devices). The level works on any phone with Android 10 or later. AR measurements are estimates, so use a real tape measure before cutting anything.
 
@@ -29,6 +30,7 @@ The release APK is signed when `keystore.properties` exists in the project root 
 | `ar` | The ARCore session and the OpenGL drawing of the camera image, lines and ring. |
 | `measure` | The measuring screen, value labels and saving photos. |
 | `level` | The level screen. |
+| `settings` | The settings page and where the choices are stored. |
 | `ui` | Colors and shared controls. |
 
 Lines are drawn in OpenGL in the same frame as the camera image so they do not drift from it. Labels are drawn by Compose on top.

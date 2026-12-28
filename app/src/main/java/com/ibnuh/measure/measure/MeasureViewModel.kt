@@ -2,9 +2,7 @@ package com.ibnuh.measure.measure
 
 import android.app.Activity
 import android.app.Application
-import android.content.Context
 import android.util.Log
-import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import com.google.ar.core.ArCoreApk
 import com.google.ar.core.ArCoreApk.Availability
@@ -14,28 +12,18 @@ import com.google.ar.core.exceptions.UnavailableDeviceNotCompatibleException
 import com.google.ar.core.exceptions.UnavailableException
 import com.google.ar.core.exceptions.UnavailableUserDeclinedInstallationException
 import com.ibnuh.measure.ar.ArMeasurer
-import com.ibnuh.measure.core.Units
+import com.ibnuh.measure.settings.SettingsStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 enum class Setup { CHECKING, NEEDS_ARCORE, UNSUPPORTED, FAILED, READY }
 
 class MeasureViewModel(app: Application) : AndroidViewModel(app) {
-    private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    val settings = SettingsStore(app)
     val measurer = ArMeasurer(app)
 
     private val _setup = MutableStateFlow(Setup.CHECKING)
     val setup = _setup.asStateFlow()
-
-    private val _units = MutableStateFlow(
-        if (prefs.getBoolean(KEY_IMPERIAL, false)) Units.IMPERIAL else Units.METRIC,
-    )
-    val units = _units.asStateFlow()
-
-    fun switchUnits() {
-        _units.value = _units.value.other
-        prefs.edit { putBoolean(KEY_IMPERIAL, _units.value == Units.IMPERIAL) }
-    }
 
     /** Checks that ARCore can run here. Installing it is only offered, never started unasked. */
     fun checkArCore() {
@@ -90,6 +78,5 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val TAG = "MeasureViewModel"
-        const val KEY_IMPERIAL = "imperial"
     }
 }
