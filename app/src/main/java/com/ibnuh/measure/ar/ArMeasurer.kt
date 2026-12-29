@@ -19,6 +19,7 @@ import com.google.ar.core.Session
 import com.google.ar.core.TrackingFailureReason
 import com.google.ar.core.TrackingState
 import com.google.ar.core.exceptions.CameraNotAvailableException
+import com.google.ar.core.exceptions.FatalException
 import com.google.ar.core.exceptions.NotTrackingException
 import com.google.ar.core.exceptions.ResourceExhaustedException
 import com.google.ar.core.exceptions.SessionPausedException
@@ -37,16 +38,25 @@ import com.ibnuh.measure.core.isHidden
 import com.ibnuh.measure.core.pickHit
 import com.ibnuh.measure.core.planeBasis
 import com.ibnuh.measure.core.polygonArea
+import com.ibnuh.measure.core.topOfObject
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentLinkedQueue
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
+import kotlin.concurrent.thread
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 
-enum class Hint { STARTING, FIND_SURFACE, SETTLING, FIRST_POINT, LOST_START, DARK, FAST, PLAIN, CAMERA_BUSY, NONE }
+enum class Hint { STARTING, FIND_SURFACE, SETTLING, FIRST_POINT, LOST_START, MOVING, DARK, FAST, PLAIN, CAMERA_BUSY, NONE }
 
 /** A measured value and where its label belongs on screen. */
 data class Reading(val at: ScreenPoint, val value: Float, val kind: Kind) {
@@ -59,14 +69,17 @@ data class MeasureStatus(
     val canUndo: Boolean = false,
     val isEmpty: Boolean = true,
     val snapped: Boolean = false,
+    /** The point under the aim, when it can be picked up. */
+    val movable: Long? = null,
 )
 
 /**
  * Runs the AR session: draws the camera image and the sketch over it, and turns the middle
  * of the screen into a point in the room. [resume], [pause] and [close] belong on the main
- * thread; everything else about the session happens on the GL thread.
+ * thread; everything else about the session happens on the GL thread. [onFailure] is called on
+ * the GL thread when measuring cannot go on; pausing and resuming starts over.
  */
-class ArMeasurer(private val context: Context) : GLSurfaceView.Renderer {
+class ArMeasurer(private val context: Context, private val onFailure: () -> Unit) : GLSurfaceView.Renderer {
 
     private val _status = MutableStateFlow(MeasureStatus())
     val status: StateFlow<MeasureStatus> = _status.asStateFlow()
@@ -74,6 +87,19 @@ class ArMeasurer(private val context: Context) : GLSurfaceView.Renderer {
     private val _readings = MutableStateFlow<List<Reading>>(emptyList())
     /** Updated every frame. */
     val readings: StateFlow<List<Reading>> = _readings.asStateFlow()
+
+    private val _finished = MutableSharedFlow<Float>(extraBufferCapacity = 1)
+    /** The length of each line that was just measured or changed. */
+    val finished: SharedFlow<Float> = _finished.asSharedFlow()
+
+    /** Where to show the magnified middle of the image, or null for nowhere. */
+    @Volatile var magnifier: Circle? = null
+
+    @Volatile private var hideAim = false
+    private val oneAtATime = Mutex()
+
+    /** Set when ARCore gave up on the session. Only a new one works after that. */
+    @Volatile private var broken = false
 
     @Volatile private var session: Session? = null
     @Volatile private var running = false
@@ -98,6 +124,12 @@ class ArMeasurer(private val context: Context) : GLSurfaceView.Renderer {
     private var pressed: Target? = null
     private var pressedAt = 0L
 
+    /** A point that has been picked up and follows the aim. */
+    private var moving: Long? = null
+
+    /** When the camera stopped delivering, or 0 while it works. */
+    private var cameraGoneAt = 0L
+
     /** When tracking was lost, or 0 while it works. */
     private var lostAt = 0L
 
@@ -114,29 +146,48 @@ class ArMeasurer(private val context: Context) : GLSurfaceView.Renderer {
 
     /** Starts the session, creating it the first time. ARCore must already be installed. */
     fun resume() {
-        val s = session ?: Session(context).also { created ->
-            created.configure(
-                Config(created).apply {
-                    updateMode = Config.UpdateMode.LATEST_CAMERA_IMAGE
-                    // Google advises this for tracking: refocusing changes how the lens sees the room.
-                    focusMode = Config.FocusMode.FIXED
-                    planeFindingMode = Config.PlaneFindingMode.HORIZONTAL_AND_VERTICAL
-                    lightEstimationMode = Config.LightEstimationMode.DISABLED
-                    if (created.isDepthModeSupported(Config.DepthMode.AUTOMATIC)) {
-                        depthMode = Config.DepthMode.AUTOMATIC
-                    }
-                },
-            )
-            session = created
+        if (broken) {
+            // Its points are gone with it.
+            close()
+            sketch = Sketch()
+            anchors.clear()
+            positions.clear()
+            moving = null
+            broken = false
         }
-        s.resume()
+        try {
+            val s = session ?: Session(context).also { session = it; configure(it) }
+            s.resume()
+        } catch (e: FatalException) {
+            broken = true
+            throw e
+        }
+        cameraGoneAt = 0L
         running = true
     }
+
+    private fun configure(session: Session) = session.configure(
+        Config(session).apply {
+            updateMode = Config.UpdateMode.LATEST_CAMERA_IMAGE
+            // Google advises this for tracking: refocusing changes how the lens sees the room.
+            focusMode = Config.FocusMode.FIXED
+            planeFindingMode = Config.PlaneFindingMode.HORIZONTAL_AND_VERTICAL
+            lightEstimationMode = Config.LightEstimationMode.DISABLED
+            if (session.isDepthModeSupported(Config.DepthMode.AUTOMATIC)) {
+                depthMode = Config.DepthMode.AUTOMATIC
+            }
+        },
+    )
 
     /** Call after the GL view has paused, so no frame is being drawn. */
     fun pause() {
         running = false
-        session?.pause()
+        try {
+            session?.pause()
+        } catch (e: FatalException) {
+            Log.e(TAG, "ARCore failed while pausing", e)
+            broken = true
+        }
         target = null
         pressed = null
         aim.clear()
@@ -147,8 +198,20 @@ class ArMeasurer(private val context: Context) : GLSurfaceView.Renderer {
 
     fun close() {
         running = false
-        session?.close()
+        // Closing can take seconds, which would freeze the screen.
+        session?.let { thread(name = "ArClose") { it.close() } }
         session = null
+    }
+
+    /** Runs [block], usually taking a photo, while only the finished measurements are drawn. */
+    suspend fun <T> withoutAim(block: suspend () -> T): T = oneAtATime.withLock {
+        hideAim = true
+        try {
+            delay(150) // A few frames, so one without the aim is on the screen.
+            block()
+        } finally {
+            hideAim = false
+        }
     }
 
     /** Call when the finger comes down on the add button. [placePoint] follows if it is a tap. */
@@ -163,12 +226,30 @@ class ArMeasurer(private val context: Context) : GLSurfaceView.Renderer {
         actions += ::placeAtTarget
     }
 
+    /** Picks up a point. The next [placePoint] puts it down and [undo] leaves it where it was. */
+    fun movePoint(id: Long) {
+        actions += {
+            if (sketch.pending == null && id in sketch.points) {
+                moving = id
+                pressed = null
+                aim.clear()
+            }
+        }
+    }
+
     fun undo() {
-        actions += { sketch = sketch.undo(); dropUnusedAnchors() }
+        actions += {
+            if (moving != null) moving = null else sketch = sketch.undo()
+            dropUnusedAnchors()
+        }
     }
 
     fun clear() {
-        actions += { sketch = Sketch(); dropUnusedAnchors() }
+        actions += {
+            moving = null
+            sketch = sketch.clear()
+            dropUnusedAnchors()
+        }
     }
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
@@ -190,17 +271,35 @@ class ArMeasurer(private val context: Context) : GLSurfaceView.Renderer {
         val session = session ?: return
         val background = background ?: return
         if (!running) return
+        try {
+            drawFrame(session, background)
+        } catch (e: FatalException) {
+            Log.e(TAG, "ARCore failed", e)
+            broken = true
+            running = false
+            onFailure()
+        }
+    }
 
+    private fun drawFrame(session: Session, background: CameraBackground) {
         val frame = try {
             updateDisplayGeometry(session)
             session.setCameraTextureName(background.textureId)
             session.update()
         } catch (_: SessionPausedException) {
             return
-        } catch (_: CameraNotAvailableException) {
+        } catch (e: CameraNotAvailableException) {
             show(Hint.CAMERA_BUSY)
+            val now = System.nanoTime()
+            if (cameraGoneAt == 0L) cameraGoneAt = now
+            if (now - cameraGoneAt > CAMERA_TIME) {
+                Log.w(TAG, "The camera did not come back", e)
+                running = false
+                onFailure()
+            }
             return
         }
+        cameraGoneAt = 0L
         background.draw(frame)
 
         val camera = frame.camera
@@ -227,6 +326,7 @@ class ArMeasurer(private val context: Context) : GLSurfaceView.Renderer {
         while (true) (actions.poll() ?: break)()
 
         drawSketch(projection, camera)
+        drawMagnifier(background, projection)
         _readings.value = readings(projection)
         val startLost = sketch.pending != null && sketch.pending !in positions
         _status.value = MeasureStatus(
@@ -234,13 +334,15 @@ class ArMeasurer(private val context: Context) : GLSurfaceView.Renderer {
                 startLost -> Hint.LOST_START
                 target == null -> Hint.FIND_SURFACE
                 target?.ready == false -> Hint.SETTLING
+                moving != null -> Hint.MOVING
                 sketch.isEmpty -> Hint.FIRST_POINT
                 else -> Hint.NONE
             },
             canPlace = target?.ready == true && !startLost,
-            canUndo = sketch.canUndo,
+            canUndo = sketch.canUndo || moving != null,
             isEmpty = sketch.isEmpty,
             snapped = target?.existing != null,
+            movable = target?.existing.takeIf { sketch.pending == null && moving == null },
         )
     }
 
@@ -290,9 +392,12 @@ class ArMeasurer(private val context: Context) : GLSurfaceView.Renderer {
             .filter { it.trackingState == TrackingState.TRACKING && it.subsumedBy == null }
             .map { it.toSurface() }
         settle.update(now, ray.origin, surfaces)
-        val hit = aim.add(now, ray, pickHit(ray, surfaces, findDepth(frame, center)))
+        val otherEnd = (sketch.pending ?: moving?.let(sketch::neighborOf))?.let(positions::get)
+        val top = otherEnd?.let { topOfObject(it, surfaces) }
+        val hit = aim.add(now, ray, pickHit(ray, surfaces, findDepth(frame, center), top))
 
-        val nearest = sketch.points
+        // A point being moved never snaps, or it could not be put close to another one.
+        val nearest = (if (moving == null) sketch.points else emptySet())
             .filter { it != sketch.pending }
             .mapNotNull { id ->
                 val at = positions[id] ?: return@mapNotNull null
@@ -305,7 +410,7 @@ class ArMeasurer(private val context: Context) : GLSurfaceView.Renderer {
             return Target(nearest.second, hit?.normal ?: Vec3(0f, 1f, 0f), ready = true, existing = nearest.first)
         }
         if (hit == null) return null
-        return Target(hit.position, hit.normal, ready = settle.isSettled(now, hit), plane = hit.surface as Plane?)
+        return Target(hit.position, hit.normal, ready = settle.isSettled(now, hit), plane = hit.surface as? Plane)
     }
 
     private fun Plane.toSurface(): Surface {
@@ -333,28 +438,49 @@ class ArMeasurer(private val context: Context) : GLSurfaceView.Renderer {
         val target = steady ?: target?.takeIf { it.ready } ?: return
         // Never measure from a point that is lost right now.
         if (sketch.pending != null && sketch.pending !in positions) return
-        val id = target.existing ?: run {
-            val pose = Pose.makeTranslation(target.position.x, target.position.y, target.position.z)
-            val anchor = try {
-                target.plane?.takeIf { it.trackingState == TrackingState.TRACKING }?.createAnchor(pose) ?: session?.createAnchor(pose) ?: return
-            } catch (e: NotTrackingException) {
-                Log.w(TAG, "Lost tracking while placing a point", e)
-                return
-            } catch (e: ResourceExhaustedException) {
-                Log.w(TAG, "Too many points", e)
-                return
-            }
-            val new = nextId++
-            anchors[new] = anchor
-            positions[new] = target.position
-            new
+        val picked = moving
+        if (picked != null) {
+            val new = anchorAt(target) ?: return
+            sketch = sketch.move(picked, new)
+            moving = null
+            sketch.neighborOf(new)?.let { announce(it, new) }
+        } else {
+            val lines = sketch.segments.size
+            sketch = sketch.place(target.existing ?: anchorAt(target) ?: return)
+            if (sketch.segments.size > lines) sketch.segments.last().let { announce(it.from, it.to) }
         }
-        sketch = sketch.place(id)
+        sketch = sketch.keepHistory(UNDO_STEPS)
         dropUnusedAnchors()
     }
 
+    private fun announce(from: Long, to: Long) {
+        _finished.tryEmit((positions[from] ?: return).distanceTo(positions[to] ?: return))
+    }
+
+    /** Fixes a new point to the room, or returns null when AR cannot do that now. */
+    private fun anchorAt(target: Target): Long? {
+        val pose = Pose.makeTranslation(target.position.x, target.position.y, target.position.z)
+        val anchor = try {
+            target.plane?.takeIf { it.trackingState == TrackingState.TRACKING }?.createAnchor(pose)
+                ?: session?.createAnchor(pose)
+        } catch (e: NotTrackingException) {
+            Log.w(TAG, "Lost tracking while placing a point", e)
+            null
+        } catch (e: ResourceExhaustedException) {
+            Log.w(TAG, "Too many points", e)
+            null
+        } ?: return null
+        return nextId++.also {
+            anchors[it] = anchor
+            positions[it] = target.position
+        }
+    }
+
+    /** Where a point is drawn: at the aim while it is being moved. */
+    private fun shownAt(id: Long): Vec3? = (if (id == moving && !hideAim) target?.position else null) ?: positions[id]
+
     private fun dropUnusedAnchors() {
-        val used = sketch.points
+        val used = sketch.pointsWithHistory
         for (id in anchors.keys - used) {
             anchors.remove(id)?.detach()
             positions.remove(id)
@@ -366,15 +492,15 @@ class ArMeasurer(private val context: Context) : GLSurfaceView.Renderer {
             projection.visibleMiddle(a, b)?.let { add(Reading(it, a.distanceTo(b), kind)) }
         }
         for (outline in sketch.outlines) {
-            val corners = outline.mapNotNull(positions::get).takeIf { it.size == outline.size } ?: continue
+            val corners = outline.mapNotNull(::shownAt).takeIf { it.size == outline.size } ?: continue
             val area = polygonArea(corners) ?: continue
             projection.toScreen(corners.centroid())?.let { add(Reading(it, area, Reading.Kind.AREA)) }
         }
         for ((from, to) in sketch.segments) {
-            addLength(positions[from] ?: continue, positions[to] ?: continue, Reading.Kind.LENGTH)
+            addLength(shownAt(from) ?: continue, shownAt(to) ?: continue, Reading.Kind.LENGTH)
         }
         val start = sketch.pending?.let(positions::get)
-        val end = target?.position
+        val end = target?.position.takeIf { !hideAim }
         if (start != null && end != null) {
             addLength(start, end, Reading.Kind.LIVE_LENGTH)
         }
@@ -391,22 +517,23 @@ class ArMeasurer(private val context: Context) : GLSurfaceView.Renderer {
         }
 
         val lines = sketch.segments.mapNotNull { (from, to) ->
-            positions[from]?.let { a -> positions[to]?.let { b -> a to b } }
+            shownAt(from)?.let { a -> shownAt(to)?.let { b -> a to b } }
         }
+        val target = target.takeIf { !hideAim }
         val live = sketch.pending?.let(positions::get)?.let { a -> target?.let { a to it.position } }
         for ((a, b) in lines + listOfNotNull(live)) {
             line(a, b, 5f, SHADOW)
             line(a, b, 3f, WHITE)
         }
         for (id in sketch.points) {
-            val at = positions[id] ?: continue
+            // The aim marks the one being moved, and a dot would hide what is under it.
+            val at = positions[id]?.takeIf { id != moving || hideAim } ?: continue
             dot(at, 6.5f, SHADOW)
             dot(at, 5f, WHITE)
         }
 
-        val target = target
         if (target == null) {
-            shapes.dot(projection.center, 3f * density, FAINT)
+            if (!hideAim) shapes.dot(projection.center, 3f * density, FAINT)
         } else {
             val color = when {
                 !target.ready -> FAINT
@@ -426,6 +553,44 @@ class ArMeasurer(private val context: Context) : GLSurfaceView.Renderer {
         shapes.flush(width, height)
     }
 
+    /** A close-up of the aim, because a finger's width on screen can be a centimeter in the room. */
+    private fun drawMagnifier(background: CameraBackground, projection: Projection) {
+        val shapes = shapes ?: return
+        val circle = magnifier ?: return
+        val target = target?.takeIf { !hideAim } ?: return
+        val aim = projection.toScreen(target.position) ?: return
+        background.drawMagnified(circle, MAGNIFIER_ZOOM, width, height)
+
+        fun around(angle: Float, radius: Float) =
+            ScreenPoint(circle.at.x + cos(angle) * radius, circle.at.y + sin(angle) * radius)
+        for ((extra, color) in listOf(3.5f to SHADOW, 2f to WHITE)) {
+            for (i in 0 until RING_STEPS) {
+                val step = 2 * Math.PI.toFloat() / RING_STEPS
+                shapes.line(around(i * step, circle.radius), around((i + 1) * step, circle.radius), extra * density, color)
+            }
+        }
+        // Where the point really goes, which steadying can put slightly off the middle.
+        val dx = (aim.x - projection.center.x) * MAGNIFIER_ZOOM
+        val dy = (aim.y - projection.center.y) * MAGNIFIER_ZOOM
+        if (hypot(dx, dy) < circle.radius - CROSS_DP * density) {
+            val x = circle.at.x + dx
+            val y = circle.at.y + dy
+            val color = if (target.existing != null) YELLOW else WHITE
+            for ((thickness, rgba) in listOf(3f to SHADOW, 1.5f to color)) {
+                for ((sx, sy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) {
+                    // Open in the middle, so the corner itself stays visible.
+                    val from = 3 * density
+                    val to = CROSS_DP * density
+                    shapes.line(
+                        ScreenPoint(x + sx * from, y + sy * from), ScreenPoint(x + sx * to, y + sy * to),
+                        thickness * density, rgba,
+                    )
+                }
+            }
+        }
+        shapes.flush(width, height)
+    }
+
     private fun Pose.position() = Vec3(tx(), ty(), tz())
     private fun Pose.up() = yAxis.let { Vec3(it[0], it[1], it[2]) }
 
@@ -436,6 +601,10 @@ class ArMeasurer(private val context: Context) : GLSurfaceView.Renderer {
         /** Holding the button longer than this means the aim may have moved on purpose. */
         const val TAP_TIME = 600_000_000L
         const val LOST_TIME = 1_000_000_000L
+        const val UNDO_STEPS = 50
+        const val CAMERA_TIME = 2_000_000_000L
+        const val MAGNIFIER_ZOOM = 3f
+        const val CROSS_DP = 14f
         const val RETICLE_SIZE = 0.07f
         const val RING_STEPS = 48
         val WHITE = floatArrayOf(1f, 1f, 1f, 1f)

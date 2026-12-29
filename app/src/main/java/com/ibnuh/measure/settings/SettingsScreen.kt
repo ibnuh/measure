@@ -1,6 +1,8 @@
 package com.ibnuh.measure.settings
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -28,11 +30,15 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -42,57 +48,97 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ibnuh.measure.R
 import com.ibnuh.measure.core.Units
+import com.ibnuh.measure.ui.LinkText
 
-@OptIn(ExperimentalMaterial3Api::class)
+private enum class Page { MAIN, PRIVACY, LICENSES }
+
 @Composable
 fun SettingsScreen(store: SettingsStore, onBack: () -> Unit) {
+    var page by rememberSaveable { mutableStateOf(Page.MAIN) }
+    BackHandler(page != Page.MAIN) { page = Page.MAIN }
+    when (page) {
+        Page.MAIN -> MainPage(store, onBack) { page = it }
+        Page.PRIVACY -> Frame(R.string.privacy, { page = Page.MAIN }) {
+            LinkText(R.string.arcore_notice, Modifier.padding(16.dp))
+            LinkText(R.string.privacy_text, Modifier.padding(16.dp))
+        }
+        Page.LICENSES -> Frame(R.string.licenses, { page = Page.MAIN }) {
+            val resources = LocalResources.current
+            val license = remember { resources.openRawResource(R.raw.apache_license).bufferedReader().use { it.readText() } }
+            LinkText(R.string.licenses_text, Modifier.padding(16.dp))
+            Text(license, Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun MainPage(store: SettingsStore, onBack: () -> Unit, onOpen: (Page) -> Unit) {
     val settings by store.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
 
-    Scaffold(
-        containerColor = Color.Black,
-        contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings)) },
-                navigationIcon = {
-                    IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
-                },
-                windowInsets = TopAppBarDefaults.windowInsets,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Black, scrolledContainerColor = Color.Black,
-                ),
-            )
-        },
-    ) { insets ->
-        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(insets), Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 640.dp).padding(bottom = 24.dp)) {
-                Header(R.string.settings_units)
-                UnitChoice(settings.units) { store.update { copy(units = it) } }
+    Frame(R.string.settings, onBack) {
+        Header(R.string.settings_units)
+        UnitChoice(settings.units) { store.update { copy(units = it) } }
 
-                Header(R.string.settings_rotation)
-                Toggle(R.string.settings_rotate_measure, R.string.settings_rotate_measure_info, settings.rotateMeasure) {
-                    store.update { copy(rotateMeasure = it) }
-                }
-                Toggle(R.string.settings_rotate_level, R.string.settings_rotate_level_info, settings.rotateLevel) {
-                    store.update { copy(rotateLevel = it) }
-                }
-
-                Header(R.string.tab_level)
-                Toggle(R.string.settings_tenths, R.string.settings_tenths_info, settings.levelTenths) {
-                    store.update { copy(levelTenths = it) }
-                }
-
-                Header(R.string.settings_feedback)
-                Toggle(R.string.settings_vibrate, R.string.settings_vibrate_info, settings.vibrate) {
-                    store.update { copy(vibrate = it) }
-                }
-
-                Header(R.string.settings_about)
-                Entry(stringResource(R.string.settings_version), version)
-            }
+        Header(R.string.tab_measure)
+        Toggle(R.string.settings_magnifier, R.string.settings_magnifier_info, settings.magnifier) {
+            store.update { copy(magnifier = it) }
         }
+
+        Header(R.string.settings_rotation)
+        Toggle(R.string.settings_rotate_measure, R.string.settings_rotate_measure_info, settings.rotateMeasure) {
+            store.update { copy(rotateMeasure = it) }
+        }
+        Toggle(R.string.settings_rotate_level, R.string.settings_rotate_level_info, settings.rotateLevel) {
+            store.update { copy(rotateLevel = it) }
+        }
+
+        Header(R.string.tab_level)
+        Toggle(R.string.settings_tenths, R.string.settings_tenths_info, settings.levelTenths) {
+            store.update { copy(levelTenths = it) }
+        }
+
+        Header(R.string.settings_feedback)
+        Toggle(R.string.settings_vibrate, R.string.settings_vibrate_info, settings.vibrate) {
+            store.update { copy(vibrate = it) }
+        }
+
+        Header(R.string.settings_about)
+        Entry(stringResource(R.string.settings_version), version)
+        Entry(
+            stringResource(R.string.privacy), stringResource(R.string.privacy_info),
+            Modifier.clickable { onOpen(Page.PRIVACY) },
+        )
+        Entry(
+            stringResource(R.string.licenses), stringResource(R.string.licenses_info),
+            Modifier.clickable { onOpen(Page.LICENSES) },
+        )
+        LinkText(R.string.arcore_notice, Modifier.padding(16.dp))
+        LinkText(R.string.estimate_notice, Modifier.padding(horizontal = 16.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Frame(@StringRes title: Int, onBack: () -> Unit, content: @Composable () -> Unit) = Scaffold(
+    containerColor = Color.Black,
+    contentWindowInsets = WindowInsets.safeDrawing,
+    topBar = {
+        TopAppBar(
+            title = { Text(stringResource(title)) },
+            navigationIcon = {
+                IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
+            },
+            windowInsets = TopAppBarDefaults.windowInsets,
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Black, scrolledContainerColor = Color.Black,
+            ),
+        )
+    },
+) { insets ->
+    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(insets), Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = 640.dp).padding(bottom = 24.dp)) { content() }
     }
 }
 

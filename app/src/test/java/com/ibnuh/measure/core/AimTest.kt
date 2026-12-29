@@ -157,6 +157,48 @@ class AimTest {
         assertTrue("95% error ${errors[190]}", errors[190] < 0.01f)
     }
 
+    @Test fun `a line along a thin laptop stays on its lid`() {
+        val start = Vec3(-0.15f, 0.0155f, 0f)
+        val end = Vec3(0.15f, 0.0155f, 0f)
+        val top = topOfObject(start, listOf(floor, table))!!
+        val ray = rayTo(end)
+        // A depth 6 mm too low is close enough to the table to be mistaken for it.
+        val low = depthAt(end - Vec3(0f, 0.006f, 0f))
+        assertEquals("table", pickHit(ray, listOf(floor, table), low)!!.surface)
+        val hit = pickHit(ray, listOf(floor, table), low, top)!!
+        assertEquals(0.3f, hit.position.distanceTo(start), 1e-4f)
+        val check = SettleCheck()
+        check.update(0, eye, listOf(table))
+        assertFalse(check.isSettled(0, hit))
+        check.update(FRAME, eye + Vec3(0.2f, 0f, 0f), listOf(table))
+        assertTrue(check.isSettled(FRAME, hit))
+    }
+
+    @Test fun `a line from an object down to the floor or table is not held at its height`() {
+        val top = topOfObject(Vec3(0f, 0.05f, 0f), listOf(floor, table))!!
+        val onTable = Vec3(0.3f, 0f, 0f)
+        assertEquals("table", pickHit(rayTo(onTable), listOf(floor, table), depthAt(onTable), top)!!.surface)
+        val onFloor = Vec3(0f, -0.75f, -1.5f)
+        assertEquals("floor", pickHit(rayTo(onFloor), listOf(floor, table), depthAt(onFloor), top)!!.surface)
+        assertEquals("table", pickHit(rayTo(onTable), listOf(floor, table), null, top)!!.surface)
+    }
+
+    @Test fun `next to a thin object the table wins`() {
+        val top = topOfObject(Vec3(0f, 0.0155f, 0f), listOf(floor, table))!!
+        val beside = Vec3(0.3f, 0f, 0f)
+        assertEquals("table", pickHit(rayTo(beside), listOf(floor, table), depthAt(beside), top)!!.surface)
+        // The side of a box is not its top, even at the same height.
+        val side = Hit(Vec3(0f, 0.02f, 0f), Vec3(0f, 0f, 1f), null)
+        val hit = pickHit(rayTo(side.position), listOf(floor), side, top)!!
+        assertNull(hit.surface)
+    }
+
+    @Test fun `only a start close above a surface has a shared height`() {
+        assertNull("on the table", topOfObject(Vec3(0f, 0.002f, 0f), listOf(floor, table)))
+        assertNull("too high", topOfObject(Vec3(0f, 0.5f, 0f), listOf(floor, table)))
+        assertNull("beside the table", topOfObject(Vec3(0.8f, 0.03f, 0f), listOf(table)))
+    }
+
     @Test fun `waits for movement and a steady surface`() {
         val check = SettleCheck()
         val hit = Hit(Vec3(0.1f, 0f, 0f), up, "table")

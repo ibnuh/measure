@@ -20,10 +20,11 @@ enum class Setup { CHECKING, NEEDS_ARCORE, UNSUPPORTED, FAILED, READY }
 
 class MeasureViewModel(app: Application) : AndroidViewModel(app) {
     val settings = SettingsStore(app)
-    val measurer = ArMeasurer(app)
 
     private val _setup = MutableStateFlow(Setup.CHECKING)
     val setup = _setup.asStateFlow()
+
+    val measurer = ArMeasurer(app, onFailure = { _setup.value = Setup.FAILED })
 
     /** Checks that ARCore can run here. Installing it is only offered, never started unasked. */
     fun checkArCore() {

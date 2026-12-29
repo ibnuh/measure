@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,7 +56,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 @Composable
-fun LevelScreen(showTenths: Boolean) {
+fun LevelScreen(showTenths: Boolean, zeroState: MutableState<Tilt?>) {
     val context = LocalContext.current
     val view = LocalView.current
     val haptics = LocalHapticFeedback.current
@@ -71,7 +72,7 @@ fun LevelScreen(showTenths: Boolean) {
     }
 
     var raw by remember { mutableStateOf<Tilt?>(null) }
-    var zero by remember { mutableStateOf<Tilt?>(null) }
+    var zero by zeroState
     var displayTurn by remember { mutableFloatStateOf(0f) }
 
     LifecycleResumeEffect(sensor) {

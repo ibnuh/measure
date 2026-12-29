@@ -12,7 +12,9 @@ fun Units.format(reading: Reading) =
     if (reading.kind == Reading.Kind.AREA) area(reading.value) else length(reading.value)
 
 /** Draws the value pills. The screen and saved photos share it, so both look the same. */
-class LabelPainter(private val density: Float) {
+class LabelPainter(screenDensity: Float, fontScale: Float) {
+    // Pills grow with the text, up to where they would hide what is being measured.
+    private val density = screenDensity * fontScale.coerceIn(1f, 1.6f)
     private val pill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER

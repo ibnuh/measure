@@ -22,6 +22,10 @@ data class Sketch(
             pending?.let(::add)
         }
 
+    /** Every point that undoing could bring back, and the current ones. */
+    val pointsWithHistory: Set<Long>
+        get() = generateSequence(this) { it.previous }.flatMapTo(mutableSetOf()) { it.points }
+
     val isEmpty get() = segments.isEmpty() && pending == null
     val canUndo get() = previous != null
 
@@ -36,6 +40,27 @@ data class Sketch(
             previous = this,
         )
     }
+
+    /** Puts [new] wherever [old] was. */
+    fun move(old: Long, new: Long): Sketch {
+        fun swap(id: Long) = if (id == old) new else id
+        return Sketch(
+            segments = segments.map { Segment(swap(it.from), swap(it.to)) },
+            outlines = outlines.map { it.map(::swap) },
+            pending = pending?.let(::swap),
+            previous = this,
+        )
+    }
+
+    fun clear(): Sketch = if (isEmpty) this else Sketch(previous = this)
+
+    /** The other end of a line at [point]. */
+    fun neighborOf(point: Long): Long? =
+        segments.firstNotNullOfOrNull { if (it.from == point) it.to else if (it.to == point) it.from else null }
+
+    /** Forgets all but the last [steps] steps, so old points can be let go. */
+    fun keepHistory(steps: Int): Sketch =
+        copy(previous = if (steps == 0) null else previous?.keepHistory(steps - 1))
 
     fun undo(): Sketch = previous ?: this
 

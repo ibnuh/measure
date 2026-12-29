@@ -35,31 +35,57 @@ private const val EDGE_MARGIN = 0.03f
 /** The same, when a depth does confirm it. */
 private const val CONFIRMED_EDGE_MARGIN = 0.12f
 
+/** Stands for the height of the other end of a line, where AR has found no surface. */
+object SharedHeight
+
+/**
+ * The top of a low object that a line starts on: level with the surface it stands on, at the
+ * height of [start]. Null when [start] lies on a surface itself or has none close below it.
+ */
+fun topOfObject(start: Vec3, surfaces: List<Surface>): Surface? {
+    fun Surface.heightOf(p: Vec3) = (p - center) dot normal
+    val below = surfaces
+        .filter { it.normal.y > 0.9f && it.heightOf(start) in -0.005f..0.3f }
+        .filter { distanceOutside(start - it.normal * it.heightOf(start), it) <= CONFIRMED_EDGE_MARGIN }
+        .minByOrNull { it.heightOf(start) } ?: return null
+    if (below.heightOf(start) < 0.005f) return null
+    return Surface(SharedHeight, start, below.normal, emptyList())
+}
+
 /**
  * Decides what [ray] really hits. A surface averages many measurements, so it beats the single
  * [depth] as long as the two agree. A depth that stands clear of the surface is an object on it.
+ * [top] comes from [topOfObject]. Most lines run along one object, so its height counts as a
+ * surface too, wherever the depth is closer to it than to a real one.
  */
-fun pickHit(ray: Ray, surfaces: List<Surface>, depth: Hit?): Hit? {
+fun pickHit(ray: Ray, surfaces: List<Surface>, depth: Hit?, top: Surface? = null): Hit? {
     class Candidate(val hit: Hit, val distance: Float, val outside: Float) {
+        val height = if (depth == null) 0f else abs((depth.position - hit.position) dot hit.normal)
+
         fun agreesWithDepth(): Boolean {
-            val height = abs((depth!!.position - hit.position) dot hit.normal)
             // Depth gets rougher with the square of the distance: 2 cm at 1 m, 10 cm at 3 m.
             return height < 0.01f + 0.01f * distance * distance
         }
     }
 
-    val candidates = surfaces.mapNotNull { surface ->
+    fun meet(surface: Surface): Candidate? {
         val slope = ray.direction dot surface.normal
-        if (slope > -0.05f) return@mapNotNull null // Seen from behind or edge-on.
+        if (slope > -0.05f) return null // Seen from behind or edge-on.
         val distance = ((surface.center - ray.origin) dot surface.normal) / slope
-        if (distance <= 0f) return@mapNotNull null
+        if (distance <= 0f) return null
         val at = ray.at(distance)
-        Candidate(Hit(at, surface.normal, surface.id), distance, distanceOutside(at, surface))
-    }.sortedBy { it.distance }
+        return Candidate(Hit(at, surface.normal, surface.id), distance, distanceOutside(at, surface))
+    }
+
+    val candidates = surfaces.mapNotNull(::meet).sortedBy { it.distance }
 
     if (depth == null) return candidates.firstOrNull { it.outside <= EDGE_MARGIN }?.hit
     val confirmed = candidates.filter { it.outside <= CONFIRMED_EDGE_MARGIN && it.agreesWithDepth() }
-    return (confirmed.firstOrNull { it.outside == 0f } ?: confirmed.minByOrNull { it.outside })?.hit
+    val best = confirmed.firstOrNull { it.outside == 0f } ?: confirmed.minByOrNull { it.outside }
+    // Nobody knows where the object ends, and its sides face another way.
+    val onTop = top?.let(::meet)?.takeIf { it.agreesWithDepth() && depth.normal dot top.normal > 0.7f }
+    if (onTop != null && (best == null || onTop.height < best.height)) return onTop.hit
+    return best?.hit
         // A depth behind a surface is noise, a shiny surface, or a blur of an edge and what is below it.
         ?: candidates.firstOrNull {
             it.outside <= EDGE_MARGIN && it.distance < (depth.position - ray.origin).length
@@ -172,7 +198,7 @@ class SettleCheck {
     /** Whether a point placed at [hit] would stay put. Once a surface has settled it stays so. */
     fun isSettled(time: Long, hit: Hit): Boolean {
         if (!hasMoved) return false
-        val id = hit.surface ?: return true
+        val id = hit.surface?.takeIf { it != SharedHeight } ?: return true
         if (id in settled) return true
         val past = history[id] ?: return false
         val steady = time - past.first().time >= WINDOW &&

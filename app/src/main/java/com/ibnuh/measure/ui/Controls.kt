@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -27,7 +30,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -78,16 +86,36 @@ fun Pill(text: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** Small print whose links can be tapped. The text is HTML. */
+@Composable
+fun LinkText(@StringRes text: Int, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Start) {
+    val html = stringResource(text)
+    val links = TextLinkStyles(SpanStyle(color = Tape, textDecoration = TextDecoration.Underline))
+    Text(
+        remember(html) { AnnotatedString.fromHtml(html, links) },
+        modifier,
+        color = Color.White.copy(alpha = 0.75f),
+        style = MaterialTheme.typography.bodyMedium,
+        textAlign = align,
+    )
+}
+
 /** Fills the screen when the AR view cannot be shown. */
 @Composable
 fun Notice(
     @StringRes title: Int,
     @StringRes body: Int,
     @StringRes action: Int? = null,
+    @StringRes footer: Int? = null,
     onAction: () -> Unit = {},
 ) {
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 32.dp),
+        // Leaves room for the tab bar, and scrolls when large text does not fit.
+        Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .padding(start = 32.dp, end = 32.dp, bottom = 80.dp)
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -105,6 +133,9 @@ fun Notice(
         )
         if (action != null) {
             Button(onAction, Modifier.padding(top = 12.dp)) { Text(stringResource(action)) }
+        }
+        if (footer != null) {
+            LinkText(footer, Modifier.padding(top = 12.dp), TextAlign.Center)
         }
     }
 }

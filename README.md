@@ -4,9 +4,9 @@ An Android app that measures real things with the camera, plus a level. Built wi
 
 ## Use
 
-- **Measure**: aim the ring at a surface, tap **+** to start, aim at the other end, tap **+** again. Starting on an existing point snaps to it, and closing a shape shows its area. Tap a value to see it in both unit systems or copy it.
+- **Measure**: aim the ring at a surface, tap **+** to start, aim at the other end, tap **+** again. Starting on an existing point snaps to it, and closing a shape shows its area. Tap a value to see it in both unit systems or copy it. The magnifier shows a close-up of the aim. To correct a point, aim at it, tap **Move this point**, aim at the right spot and tap **+**.
 - **Level**: stand the phone on an edge or lay it flat. Tap to use the current angle as zero.
-- **Settings** (next to the tabs): units, which tabs rotate with the phone, tenths of a degree on the level, and vibration.
+- **Settings** (next to the tabs): units, the magnifier, which tabs rotate with the phone, tenths of a degree on the level, and vibration.
 
 Measuring needs a [phone that supports ARCore](https://developers.google.com/ar/devices). The level works on any phone with Android 10 or later. For the best result move the phone from side to side first, and aim from about 0.5 to 2 m away in good light. AR measurements are estimates, so use a real tape measure before cutting anything.
 
@@ -21,6 +21,8 @@ Needs JDK 21 and the Android SDK (platform 37.2). Set `sdk.dir` in `local.proper
 ```
 
 The release APK is signed when `keystore.properties` exists in the project root (it is git-ignored) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Without it the APK is unsigned.
+
+[docs/release.md](docs/release.md) has the release checklist, and `docs/store` the Google Play texts and graphics.
 
 ## Code
 

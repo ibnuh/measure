@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -31,6 +32,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ibnuh.measure.core.Tilt
 import com.ibnuh.measure.level.LevelScreen
 import com.ibnuh.measure.measure.MeasureScreen
 import com.ibnuh.measure.measure.MeasureViewModel
@@ -74,6 +77,9 @@ private fun App(model: MeasureViewModel) {
     var inSettings by rememberSaveable { mutableStateOf(false) }
     val settings by model.settings.settings.collectAsStateWithLifecycle()
 
+    // Kept here so that a look at the settings does not lose it.
+    val levelZero = remember { mutableStateOf<Tilt?>(null) }
+
     // Settings keeps the orientation of the tab it was opened from.
     val rotates = if (tab == Tab.MEASURE) settings.rotateMeasure else settings.rotateLevel
     val activity = LocalActivity.current
@@ -92,7 +98,7 @@ private fun App(model: MeasureViewModel) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             when (tab) {
                 Tab.MEASURE -> MeasureScreen(model)
-                Tab.LEVEL -> LevelScreen(settings.levelTenths)
+                Tab.LEVEL -> LevelScreen(settings.levelTenths, levelZero)
             }
             Row(
                 Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 12.dp),
@@ -123,7 +129,7 @@ private fun TabBar(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = M
                     .clip(CircleShape)
                     .background(if (selected) Color.White.copy(alpha = 0.18f) else Color.Transparent)
                     .selectable(selected, role = Role.Tab) { onSelect(tab) }
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                    .heightIn(min = 48.dp).padding(horizontal = 18.dp),
                 Arrangement.spacedBy(8.dp),
                 Alignment.CenterVertically,
             ) {

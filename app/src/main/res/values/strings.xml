@@ -6,6 +6,9 @@
     <string name="undo">Undo</string>
     <string name="clear">Clear</string>
     <string name="add_point">Add point</string>
+    <string name="move_point">Move this point</string>
+    <string name="measurements">Measurements: %1$s</string>
+    <string name="open_measurement">Open</string>
     <string name="take_photo">Save photo</string>
     <string name="switch_units">Switch units</string>
     <string name="copy">Copy</string>
@@ -20,13 +23,14 @@
     <string name="hint_settling">Move your phone slowly from side to side</string>
     <string name="hint_lost_start">Lost your starting point. Aim back at it</string>
     <string name="hint_first_point">Aim at a corner or edge and add a point</string>
+    <string name="hint_moving">Aim at the right spot, then tap +</string>
     <string name="hint_dark">Too dark. Turn on more light</string>
     <string name="hint_fast">Moving too fast. Slow down</string>
     <string name="hint_plain">Not enough detail here. Aim at something textured</string>
     <string name="hint_camera_busy">Another app is using the camera</string>
 
     <string name="permission_title">Measure needs the camera</string>
-    <string name="permission_body">The camera finds surfaces and tracks how the phone moves. Images stay on your phone unless you save a photo.</string>
+    <string name="permission_body">The camera finds surfaces and tracks how the phone moves. This app doesn\'t upload camera images.</string>
     <string name="permission_action">Allow camera</string>
     <string name="install_title">Google Play Services for AR needed</string>
     <string name="install_body">Measuring relies on it. Install or update it to continue.</string>
@@ -46,6 +50,8 @@
     <string name="settings_units">Units</string>
     <string name="settings_metric">Metric (cm, m)</string>
     <string name="settings_imperial">Imperial (in, ft)</string>
+    <string name="settings_magnifier">Magnifier</string>
+    <string name="settings_magnifier_info">Shows a close-up of where you\'re aiming</string>
     <string name="settings_rotation">Rotation</string>
     <string name="settings_rotate_measure">Rotate the Measure tab</string>
     <string name="settings_rotate_measure_info">Turns with your phone, even when auto-rotate is off</string>
@@ -58,4 +64,28 @@
     <string name="settings_vibrate_info">When a point is added or snaps, and when the phone is level</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version</string>
+
+    <string name="arcore_notice"><![CDATA[This application runs on <a href=\"https://play.google.com/store/apps/details?id=com.google.ar.core\">Google Play Services for AR</a> (ARCore), which is provided by Google and governed by the <a href=\"https://policies.google.com/privacy\">Google Privacy Policy</a>.]]></string>
+    <string name="estimate_notice">Measurements are estimates. Use a tape measure when the exact size matters.</string>
+    <string name="privacy">Privacy and terms</string>
+    <string name="privacy_info">What the app uses and what stays on your phone</string>
+    <!-- Keep in step with docs/privacy-policy.md. -->
+    <string name="privacy_text"><![CDATA[
+        <b>Camera.</b> Measuring uses the camera to find surfaces and follow how the phone moves. The app doesn\'t record or upload camera images.<br><br>
+        <b>Photos.</b> A photo is saved only when you tap the photo button. It goes to Pictures/Measure on your phone, where you can delete it. Other apps, such as a photo backup, may copy it from there.<br><br>
+        <b>Settings.</b> Your choices are stored on your phone. If Android backup is on, they are included in your backup.<br><br>
+        <b>Motion sensors.</b> The level and measuring use them while they are open. This app stores nothing from them.<br><br>
+        <b>What Google collects.</b> Google Play Services for AR (ARCore) sends Google data about how it is used and how well it works, together with identifiers. The developer of this app doesn\'t receive it. See <a href=\"https://developers.google.com/ar/develop/play-safety-label\">what ARCore collects</a>.<br><br>
+        <b>Everything else.</b> The app has no accounts, no ads and no analytics of its own.<br><br>
+        <b>Terms.</b> The app includes Google\'s ARCore, which is subject to the <a href=\"https://policies.google.com/terms\">Google Terms of Service</a> and the <a href=\"https://policies.google.com/privacy\">Google Privacy Policy</a>. Measurements are estimates and come without any guarantee.
+    ]]></string>
+    <string name="licenses">Open source licenses</string>
+    <string name="licenses_info">Software this app is built with</string>
+    <string name="licenses_text"><![CDATA[
+        AndroidX and Jetpack Compose, copyright The Android Open Source Project.<br><br>
+        Kotlin and kotlinx.coroutines, copyright JetBrains s.r.o. and contributors.<br><br>
+        Guava ListenableFuture, copyright The Guava Authors.<br><br>
+        JSpecify, copyright The JSpecify Authors.<br><br>
+        All of these are used under the Apache License 2.0 below. ARCore is provided by Google under the <a href=\"https://developers.google.com/ar/develop/terms\">ARCore Additional Terms of Service</a>.
+    ]]></string>
 </resources>

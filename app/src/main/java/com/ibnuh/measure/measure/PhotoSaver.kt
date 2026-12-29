@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.net.Uri
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
@@ -38,15 +39,21 @@ private fun store(context: Context, bitmap: Bitmap): Boolean {
         put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Measure")
         put(MediaStore.Images.Media.IS_PENDING, 1)
     }
-    val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+    var uri: Uri? = null
     return try {
+        uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
         val written = resolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }
         if (written != true) throw IOException("Could not write the image")
         resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
         true
-    } catch (e: IOException) {
+    } catch (e: Exception) {
+        // Besides IOException, the gallery throws unchecked ones when storage is full or missing.
         Log.w("PhotoSaver", "Saving failed", e)
-        resolver.delete(uri, null, null)
+        try {
+            uri?.let { resolver.delete(it, null, null) }
+        } catch (e: RuntimeException) {
+            Log.w("PhotoSaver", "Could not remove the unfinished photo", e)
+        }
         false
     }
 }

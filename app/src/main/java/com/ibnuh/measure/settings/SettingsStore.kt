@@ -12,6 +12,7 @@ data class Settings(
     val rotateLevel: Boolean = true,
     val levelTenths: Boolean = false,
     val vibrate: Boolean = true,
+    val magnifier: Boolean = true,
 )
 
 /** What the user chose, kept across restarts. */
@@ -26,10 +27,16 @@ class SettingsStore(context: Context) {
                 rotateLevel = prefs.getBoolean(ROTATE_LEVEL, default.rotateLevel),
                 levelTenths = prefs.getBoolean(LEVEL_TENTHS, default.levelTenths),
                 vibrate = prefs.getBoolean(VIBRATE, default.vibrate),
+                magnifier = prefs.getBoolean(MAGNIFIER, default.magnifier),
             )
         },
     )
     val settings = _settings.asStateFlow()
+
+    /** Android only tells whether the camera was refused once, not whether that was for good. */
+    var cameraRefused: Boolean
+        get() = prefs.getBoolean(CAMERA_REFUSED, false)
+        set(value) = prefs.edit { putBoolean(CAMERA_REFUSED, value) }
 
     fun update(change: Settings.() -> Settings) {
         val new = _settings.value.change()
@@ -40,6 +47,7 @@ class SettingsStore(context: Context) {
             putBoolean(ROTATE_LEVEL, new.rotateLevel)
             putBoolean(LEVEL_TENTHS, new.levelTenths)
             putBoolean(VIBRATE, new.vibrate)
+            putBoolean(MAGNIFIER, new.magnifier)
         }
     }
 
@@ -49,5 +57,7 @@ class SettingsStore(context: Context) {
         const val ROTATE_LEVEL = "rotate_level"
         const val LEVEL_TENTHS = "level_tenths"
         const val VIBRATE = "vibrate"
+        const val MAGNIFIER = "magnifier"
+        const val CAMERA_REFUSED = "camera_refused"
     }
 }
