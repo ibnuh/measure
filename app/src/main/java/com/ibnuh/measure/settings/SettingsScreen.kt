@@ -1,5 +1,6 @@
 package com.ibnuh.measure.settings
 
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
@@ -19,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -39,16 +41,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ibnuh.measure.R
 import com.ibnuh.measure.core.Units
 import com.ibnuh.measure.ui.LinkText
+
+private const val AUTHOR_URL = "https://ibnuhx.com"
 
 private enum class Page { MAIN, PRIVACY, LICENSES }
 
@@ -74,6 +81,7 @@ fun SettingsScreen(store: SettingsStore, onBack: () -> Unit) {
 @Composable
 private fun MainPage(store: SettingsStore, onBack: () -> Unit, onOpen: (Page) -> Unit) {
     val settings by store.settings.collectAsStateWithLifecycle()
+    val links = LocalUriHandler.current
     val context = LocalContext.current
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
 
@@ -105,6 +113,17 @@ private fun MainPage(store: SettingsStore, onBack: () -> Unit, onOpen: (Page) ->
         }
 
         Header(R.string.settings_about)
+        Entry(
+            stringResource(R.string.made_by), stringResource(R.string.author_site),
+            Modifier.clickable(onClickLabel = stringResource(R.string.open_site), role = Role.Button) {
+                try {
+                    links.openUri(AUTHOR_URL)
+                } catch (e: IllegalArgumentException) {
+                    Log.w("SettingsScreen", "No browser to open the link", e)
+                }
+            },
+            infoStyle = TextStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline),
+        )
         Entry(stringResource(R.string.settings_version), version)
         Entry(
             stringResource(R.string.privacy), stringResource(R.string.privacy_info),
@@ -176,9 +195,10 @@ private fun Entry(
     title: String,
     info: String,
     modifier: Modifier = Modifier,
+    infoStyle: TextStyle = TextStyle.Default,
     trailing: (@Composable () -> Unit)? = null,
 ) = ListItem(
-    supportingContent = { Text(info) },
+    supportingContent = { Text(info, style = LocalTextStyle.current.merge(infoStyle)) },
     trailingContent = trailing,
     modifier = modifier,
     colors = ListItemDefaults.colors(containerColor = Color.Transparent),

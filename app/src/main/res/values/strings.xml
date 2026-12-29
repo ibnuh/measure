@@ -63,6 +63,9 @@
     <string name="settings_vibrate">Vibrate</string>
     <string name="settings_vibrate_info">When a point is added or snaps, and when the phone is level</string>
     <string name="settings_about">About</string>
+    <string name="made_by">Made by Muhammad Ibnuh</string>
+    <string name="author_site" translatable="false">ibnuhx.com</string>
+    <string name="open_site">Open the website</string>
     <string name="settings_version">Version</string>
 
     <string name="arcore_notice"><![CDATA[This application runs on <a href=\"https://play.google.com/store/apps/details?id=com.google.ar.core\">Google Play Services for AR</a> (ARCore), which is provided by Google and governed by the <a href=\"https://policies.google.com/privacy\">Google Privacy Policy</a>.]]></string>
