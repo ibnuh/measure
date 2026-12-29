@@ -12,6 +12,7 @@ import com.google.ar.core.exceptions.UnavailableDeviceNotCompatibleException
 import com.google.ar.core.exceptions.UnavailableException
 import com.google.ar.core.exceptions.UnavailableUserDeclinedInstallationException
 import com.ibnuh.measure.ar.ArMeasurer
+import com.ibnuh.measure.saved.SavedStore
 import com.ibnuh.measure.settings.SettingsStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +21,7 @@ enum class Setup { CHECKING, NEEDS_ARCORE, UNSUPPORTED, FAILED, READY }
 
 class MeasureViewModel(app: Application) : AndroidViewModel(app) {
     val settings = SettingsStore(app)
+    val saved = SavedStore(app)
 
     private val _setup = MutableStateFlow(Setup.CHECKING)
     val setup = _setup.asStateFlow()

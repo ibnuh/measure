@@ -5,7 +5,6 @@ import android.graphics.Color.TRANSPARENT
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -51,6 +50,7 @@ import com.ibnuh.measure.core.Tilt
 import com.ibnuh.measure.level.LevelScreen
 import com.ibnuh.measure.measure.MeasureScreen
 import com.ibnuh.measure.measure.MeasureViewModel
+import com.ibnuh.measure.saved.SavedScreen
 import com.ibnuh.measure.settings.SettingsScreen
 import com.ibnuh.measure.ui.Ink
 import com.ibnuh.measure.ui.MeasureTheme
@@ -71,16 +71,19 @@ private enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val i
     LEVEL(R.string.tab_level, R.drawable.ic_level),
 }
 
+/** What covers the tabs. */
+private enum class Cover { NONE, SETTINGS, SAVED }
+
 @Composable
 private fun App(model: MeasureViewModel) {
     var tab by rememberSaveable { mutableStateOf(Tab.MEASURE) }
-    var inSettings by rememberSaveable { mutableStateOf(false) }
+    var cover by rememberSaveable { mutableStateOf(Cover.NONE) }
     val settings by model.settings.settings.collectAsStateWithLifecycle()
 
     // Kept here so that a look at the settings does not lose it.
     val levelZero = remember { mutableStateOf<Tilt?>(null) }
 
-    // Settings keeps the orientation of the tab it was opened from.
+    // The pages over a tab keep its orientation.
     val rotates = if (tab == Tab.MEASURE) settings.rotateMeasure else settings.rotateLevel
     val activity = LocalActivity.current
     LaunchedEffect(activity, rotates) {
@@ -90,14 +93,15 @@ private fun App(model: MeasureViewModel) {
 
     val haptics = LocalHapticFeedback.current
     CompositionLocalProvider(LocalHapticFeedback provides if (settings.vibrate) haptics else NoHaptics) {
-        if (inSettings) {
-            BackHandler { inSettings = false }
-            SettingsScreen(model.settings, onBack = { inSettings = false })
-            return@CompositionLocalProvider
+        val uncover = { cover = Cover.NONE }
+        when (cover) {
+            Cover.SETTINGS -> return@CompositionLocalProvider SettingsScreen(model.settings, uncover)
+            Cover.SAVED -> return@CompositionLocalProvider SavedScreen(model.saved, settings.units, uncover)
+            Cover.NONE -> {}
         }
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             when (tab) {
-                Tab.MEASURE -> MeasureScreen(model)
+                Tab.MEASURE -> MeasureScreen(model, onOpenSaved = { cover = Cover.SAVED })
                 Tab.LEVEL -> LevelScreen(settings.levelTenths, levelZero)
             }
             Row(
@@ -106,7 +110,7 @@ private fun App(model: MeasureViewModel) {
                 Alignment.CenterVertically,
             ) {
                 TabBar(tab, { tab = it })
-                RoundButton(R.drawable.ic_settings, R.string.settings, { inSettings = true })
+                RoundButton(R.drawable.ic_settings, R.string.settings, { cover = Cover.SETTINGS })
             }
         }
     }

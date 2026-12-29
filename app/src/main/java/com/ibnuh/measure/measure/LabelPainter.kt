@@ -8,8 +8,7 @@ import android.graphics.Typeface
 import com.ibnuh.measure.ar.Reading
 import com.ibnuh.measure.core.Units
 
-fun Units.format(reading: Reading) =
-    if (reading.kind == Reading.Kind.AREA) area(reading.value) else length(reading.value)
+fun Units.format(reading: Reading) = format(reading.value, reading.isArea)
 
 /** Draws the value pills. The screen and saved photos share it, so both look the same. */
 class LabelPainter(screenDensity: Float, fontScale: Float) {
@@ -35,7 +34,7 @@ class LabelPainter(screenDensity: Float, fontScale: Float) {
 
     fun draw(canvas: Canvas, readings: List<Reading>, units: Units) {
         for (reading in readings) {
-            val dark = reading.kind == Reading.Kind.AREA
+            val dark = reading.isArea
             pill.color = if (dark) Color.argb(200, 22, 24, 29) else Color.WHITE
             text.color = if (dark) Color.WHITE else Color.rgb(22, 24, 29)
             val box = bounds(reading, units, canvas.width)

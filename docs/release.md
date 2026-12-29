@@ -11,6 +11,7 @@
 
 - [ ] Play developer account (one-time fee, identity check)
 - [ ] App name decided; the store title in `store/listing.md` is a suggestion
+- [ ] Repository public, because the listing and the website call the app open source
 - [ ] Website live, because the listing needs its privacy policy: https://ibnuhx.com/measure/privacy
 - [ ] App signing: choose the existing release key instead of a Google-generated one, or installed APKs can't update to the Play version
 - [x] Phone screenshots (`store/phone`)

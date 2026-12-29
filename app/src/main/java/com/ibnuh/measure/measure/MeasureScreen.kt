@@ -75,6 +75,8 @@ import com.ibnuh.measure.ar.Hint
 import com.ibnuh.measure.ar.Reading
 import com.ibnuh.measure.core.ScreenPoint
 import com.ibnuh.measure.core.Units
+import com.ibnuh.measure.saved.NameDialog
+import com.ibnuh.measure.saved.SavedStore
 import com.ibnuh.measure.ui.Notice
 import com.ibnuh.measure.ui.Pill
 import com.ibnuh.measure.ui.RoundButton
@@ -82,7 +84,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun MeasureScreen(model: MeasureViewModel) {
+fun MeasureScreen(model: MeasureViewModel, onOpenSaved: () -> Unit) {
     val activity = LocalActivity.current ?: return
     val setup by model.setup.collectAsStateWithLifecycle()
 
@@ -121,18 +123,19 @@ fun MeasureScreen(model: MeasureViewModel) {
             model.installArCore(activity)
         }
         setup == Setup.FAILED -> Notice(R.string.error_title, R.string.error_body, R.string.error_action, onAction = model::retry)
-        setup == Setup.READY -> ArView(model)
+        setup == Setup.READY -> ArView(model, onOpenSaved)
     }
 }
 
 @Composable
-private fun ArView(model: MeasureViewModel) {
+private fun ArView(model: MeasureViewModel, onOpenSaved: () -> Unit) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val measurer = model.measurer
     val status by measurer.status.collectAsStateWithLifecycle()
     val settings by model.settings.settings.collectAsStateWithLifecycle()
+    val saved by model.saved.items.collectAsStateWithLifecycle()
     val units = settings.units
     val painter = remember(density) { LabelPainter(density.density, density.fontScale) }
     var selected by remember { mutableStateOf<Reading?>(null) }
@@ -179,6 +182,9 @@ private fun ArView(model: MeasureViewModel) {
                 R.drawable.ic_clear, R.string.clear, measurer::clear, enabled = !status.isEmpty && status.canUndo,
             )
         }
+        val openSaved = @Composable {
+            if (saved.isNotEmpty()) RoundButton(R.drawable.ic_saved, R.string.saved, onOpenSaved)
+        }
         val switchUnits = @Composable {
             RoundButton(
                 R.drawable.ic_ruler, R.string.switch_units,
@@ -219,7 +225,8 @@ private fun ArView(model: MeasureViewModel) {
                 MagnifierSpace(measurer, Modifier.align(if (landscape) Alignment.BottomStart else Alignment.TopCenter))
             }
             hintText(status.hint)?.let {
-                val top = if (landscape) 0.dp else if (settings.magnifier) MAGNIFIER_SIZE + 16.dp else 72.dp
+                // Below the buttons in the corners, and the magnifier when it is on.
+                val top = if (landscape) 0.dp else MAGNIFIER_SIZE + 16.dp
                 Pill(it, Modifier.align(Alignment.TopCenter).padding(top = top).semantics { liveRegion = LiveRegionMode.Polite })
             }
             movable?.let { point ->
@@ -234,7 +241,10 @@ private fun ArView(model: MeasureViewModel) {
             if (landscape) {
                 // Along the sides: under the middle, the add button would cover the reticle.
                 Column(Modifier.align(Alignment.TopStart), Arrangement.spacedBy(16.dp)) {
-                    undo()
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        undo()
+                        openSaved()
+                    }
                     clear()
                 }
                 Column(
@@ -248,7 +258,10 @@ private fun ArView(model: MeasureViewModel) {
                 }
             } else {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                    undo()
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        undo()
+                        openSaved()
+                    }
                     clear()
                 }
                 // Leaves room for the tab bar underneath.
@@ -265,7 +278,7 @@ private fun ArView(model: MeasureViewModel) {
         }
     }
 
-    selected?.let { ReadingDialog(it, units, onClose = { selected = null }) }
+    selected?.let { ReadingDialog(it, units, model.saved, onClose = { selected = null }) }
 }
 
 private val MAGNIFIER_SIZE = 120.dp
@@ -321,14 +334,23 @@ private fun Labels(model: MeasureViewModel, painter: LabelPainter, units: Units,
 }
 
 @Composable
-private fun ReadingDialog(reading: Reading, units: Units, onClose: () -> Unit) {
+private fun ReadingDialog(reading: Reading, units: Units, store: SavedStore, onClose: () -> Unit) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val value = units.format(reading)
+    var naming by remember { mutableStateOf(false) }
+    if (naming) {
+        NameDialog(
+            R.string.save_title, "",
+            onSave = { store.add(reading.value, reading.isArea, it) },
+            onClose = onClose,
+        )
+        return
+    }
     AlertDialog(
         onDismissRequest = onClose,
         title = {
-            Text(stringResource(if (reading.kind == Reading.Kind.AREA) R.string.area else R.string.length))
+            Text(stringResource(if (reading.isArea) R.string.area else R.string.length))
         },
         text = {
             Text("$value\n${units.other.format(reading)}", style = MaterialTheme.typography.headlineSmall)
@@ -340,6 +362,7 @@ private fun ReadingDialog(reading: Reading, units: Units, onClose: () -> Unit) {
                     onClose()
                 }
             }) { Text(stringResource(R.string.copy)) }
+            TextButton({ naming = true }) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClose) { Text(stringResource(R.string.done)) } },
     )

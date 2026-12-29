@@ -18,7 +18,7 @@ MEASURE
 - A magnifier for hitting corners exactly
 - Move a point that landed in the wrong place
 - Centimeters and meters, or inches and feet
-- Save a photo with the measurements on it
+- Save measurements under a name, or a photo with them on it
 
 LEVEL
 - Stand the phone on any edge or lay it flat

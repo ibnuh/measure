@@ -35,5 +35,7 @@ enum class Units {
         }
     }
 
+    fun format(value: Float, isArea: Boolean): String = if (isArea) area(value) else length(value)
+
     private fun decimal(value: Float, unit: String) = String.format(Locale.getDefault(), "%.2f %s", value, unit)
 }

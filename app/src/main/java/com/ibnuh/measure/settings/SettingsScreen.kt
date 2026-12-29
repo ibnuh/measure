@@ -4,45 +4,25 @@ import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -53,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ibnuh.measure.R
 import com.ibnuh.measure.core.Units
+import com.ibnuh.measure.ui.Entry
+import com.ibnuh.measure.ui.FullPage
 import com.ibnuh.measure.ui.LinkText
 
 private const val AUTHOR_URL = "https://ibnuhx.com"
@@ -62,14 +44,14 @@ private enum class Page { MAIN, PRIVACY, LICENSES }
 @Composable
 fun SettingsScreen(store: SettingsStore, onBack: () -> Unit) {
     var page by rememberSaveable { mutableStateOf(Page.MAIN) }
-    BackHandler(page != Page.MAIN) { page = Page.MAIN }
+    BackHandler { if (page == Page.MAIN) onBack() else page = Page.MAIN }
     when (page) {
         Page.MAIN -> MainPage(store, onBack) { page = it }
-        Page.PRIVACY -> Frame(R.string.privacy, { page = Page.MAIN }) {
+        Page.PRIVACY -> FullPage(R.string.privacy, { page = Page.MAIN }) {
             LinkText(R.string.arcore_notice, Modifier.padding(16.dp))
             LinkText(R.string.privacy_text, Modifier.padding(16.dp))
         }
-        Page.LICENSES -> Frame(R.string.licenses, { page = Page.MAIN }) {
+        Page.LICENSES -> FullPage(R.string.licenses, { page = Page.MAIN }) {
             val resources = LocalResources.current
             val license = remember { resources.openRawResource(R.raw.apache_license).bufferedReader().use { it.readText() } }
             LinkText(R.string.licenses_text, Modifier.padding(16.dp))
@@ -85,7 +67,7 @@ private fun MainPage(store: SettingsStore, onBack: () -> Unit, onOpen: (Page) ->
     val context = LocalContext.current
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
 
-    Frame(R.string.settings, onBack) {
+    FullPage(R.string.settings, onBack) {
         Header(R.string.settings_units)
         UnitChoice(settings.units) { store.update { copy(units = it) } }
 
@@ -138,29 +120,6 @@ private fun MainPage(store: SettingsStore, onBack: () -> Unit, onOpen: (Page) ->
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun Frame(@StringRes title: Int, onBack: () -> Unit, content: @Composable () -> Unit) = Scaffold(
-    containerColor = Color.Black,
-    contentWindowInsets = WindowInsets.safeDrawing,
-    topBar = {
-        TopAppBar(
-            title = { Text(stringResource(title)) },
-            navigationIcon = {
-                IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
-            },
-            windowInsets = TopAppBarDefaults.windowInsets,
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = Color.Black, scrolledContainerColor = Color.Black,
-            ),
-        )
-    },
-) { insets ->
-    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(insets), Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 640.dp).padding(bottom = 24.dp)) { content() }
-    }
-}
-
 @Composable
 private fun Header(@StringRes text: Int) = Text(
     stringResource(text),
@@ -189,17 +148,3 @@ private fun Toggle(@StringRes title: Int, @StringRes info: Int, on: Boolean, onC
     // The whole row is the switch, so there is one large target.
     Modifier.toggleable(on, role = Role.Switch, onValueChange = onChange),
 ) { Switch(on, onCheckedChange = null) }
-
-@Composable
-private fun Entry(
-    title: String,
-    info: String,
-    modifier: Modifier = Modifier,
-    infoStyle: TextStyle = TextStyle.Default,
-    trailing: (@Composable () -> Unit)? = null,
-) = ListItem(
-    supportingContent = { Text(info, style = LocalTextStyle.current.merge(infoStyle)) },
-    trailingContent = trailing,
-    modifier = modifier,
-    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-) { Text(title) }

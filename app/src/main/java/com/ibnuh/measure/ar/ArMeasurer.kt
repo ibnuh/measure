@@ -60,6 +60,8 @@ enum class Hint { STARTING, FIND_SURFACE, SETTLING, FIRST_POINT, LOST_START, MOV
 
 /** A measured value and where its label belongs on screen. */
 data class Reading(val at: ScreenPoint, val value: Float, val kind: Kind) {
+    val isArea get() = kind == Kind.AREA
+
     enum class Kind { LENGTH, LIVE_LENGTH, AREA }
 }
 

@@ -6,7 +6,7 @@ An Android app that measures real things with the camera, plus a level. No ads, 
 
 ## Use
 
-- **Measure**: aim the ring at a surface, tap **+** to start, aim at the other end, tap **+** again. Starting on an existing point snaps to it, and closing a shape shows its area. Tap a value to see it in both unit systems or copy it. The magnifier shows a close-up of the aim. To correct a point, aim at it, tap **Move this point**, aim at the right spot and tap **+**.
+- **Measure**: aim the ring at a surface, tap **+** to start, aim at the other end, tap **+** again. Starting on an existing point snaps to it, and closing a shape shows its area. Tap a value to see it in both unit systems, copy it or save it under a name. The magnifier shows a close-up of the aim. To correct a point, aim at it, tap **Move this point**, aim at the right spot and tap **+**.
 - **Level**: stand the phone on an edge or lay it flat. Tap to use the current angle as zero.
 - **Settings** (next to the tabs): units, the magnifier, which tabs rotate with the phone, tenths of a degree on the level, and vibration.
 
@@ -34,9 +34,14 @@ The release APK is signed when `keystore.properties` exists in the project root 
 | `ar` | The ARCore session and the OpenGL drawing of the camera image, lines and ring. |
 | `measure` | The measuring screen, value labels and saving photos. |
 | `level` | The level screen. |
+| `saved` | The saved measurements and the page that lists them. |
 | `settings` | The settings page and where the choices are stored. |
-| `ui` | Colors and shared controls. |
+| `ui` | Colors, shared controls and the page layout. |
 
 `core/Aim.kt` decides what the ring points at: which surface wins, how the aim is steadied, and when AR has settled enough to place a point.
 
 Lines are drawn in OpenGL in the same frame as the camera image so they do not drift from it. Labels are drawn by Compose on top.
+
+## License
+
+[MIT](LICENSE). ARCore is not covered by it: Google provides that under its [own terms](https://developers.google.com/ar/develop/terms).
