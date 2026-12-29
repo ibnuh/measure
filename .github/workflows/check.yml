@@ -14,6 +14,8 @@ concurrency:
 
 jobs:
   check:
+    # GitHub's runners are only free for public repositories.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
