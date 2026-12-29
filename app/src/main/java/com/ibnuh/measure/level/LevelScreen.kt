@@ -87,7 +87,7 @@ fun LevelScreen(showTenths: Boolean, zeroState: MutableState<Tilt?>) {
                 up = smooth
                 val tilt = Tilt.from(smooth, raw)
                 // A zero set lying flat means nothing once the phone stands up.
-                if (zero != null && zero!!::class != tilt::class) zero = null
+                if ((zero is Tilt.Flat) != (tilt is Tilt.Flat)) zero = null
                 raw = tilt
             }
 

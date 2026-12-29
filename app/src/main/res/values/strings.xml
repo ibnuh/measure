@@ -54,9 +54,8 @@
     <string name="settings_magnifier_info">Shows a close-up of where you\'re aiming</string>
     <string name="settings_rotation">Rotation</string>
     <string name="settings_rotate_measure">Rotate the Measure tab</string>
-    <string name="settings_rotate_measure_info">Turns with your phone, even when auto-rotate is off</string>
+    <string name="settings_rotate_info">Turns with your phone, even when auto-rotate is off</string>
     <string name="settings_rotate_level">Rotate the Level tab</string>
-    <string name="settings_rotate_level_info">Turns with your phone, even when auto-rotate is off</string>
     <string name="settings_tenths">Show tenths of a degree</string>
     <string name="settings_tenths_info">For example 1.4° instead of 1°</string>
     <string name="settings_feedback">Feedback</string>
@@ -72,11 +71,11 @@
     <string name="estimate_notice">Measurements are estimates. Use a tape measure when the exact size matters.</string>
     <string name="privacy">Privacy and terms</string>
     <string name="privacy_info">What the app uses and what stays on your phone</string>
-    <!-- Keep in step with docs/privacy-policy.md. -->
+    <!-- Keep in step with https://ibnuhx.com/measure/privacy, the published policy. -->
     <string name="privacy_text"><![CDATA[
         <b>Camera.</b> Measuring uses the camera to find surfaces and follow how the phone moves. The app doesn\'t record or upload camera images.<br><br>
         <b>Photos.</b> A photo is saved only when you tap the photo button. It goes to Pictures/Measure on your phone, where you can delete it. Other apps, such as a photo backup, may copy it from there.<br><br>
-        <b>Settings.</b> Your choices are stored on your phone. If Android backup is on, they are included in your backup.<br><br>
+        <b>Settings.</b> Your choices are stored on your phone. If Android backup is on, they are included in your backup. Uninstalling the app or clearing its storage removes them from the phone.<br><br>
         <b>Motion sensors.</b> The level and measuring use them while they are open. This app stores nothing from them.<br><br>
         <b>What Google collects.</b> Google Play Services for AR (ARCore) sends Google data about how it is used and how well it works, together with identifiers. The developer of this app doesn\'t receive it. See <a href=\"https://developers.google.com/ar/develop/play-safety-label\">what ARCore collects</a>.<br><br>
         <b>Everything else.</b> The app has no accounts, no ads and no analytics of its own.<br><br>

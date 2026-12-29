@@ -1,7 +1,6 @@
 package com.ibnuh.measure.core
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -99,6 +98,6 @@ class MathTest {
         assertTrue(Tilt.from(between, null) is Tilt.Upright)
         assertTrue(Tilt.from(between, Tilt.Flat(0f, 0f)) is Tilt.Flat)
         assertTrue(Tilt.Upright(12f).relativeTo(Tilt.Upright(12.2f)).isLevel)
-        assertNotNull(Tilt.Upright(12f).relativeTo(Tilt.Flat(1f, 1f)))
+        assertEquals(Tilt.Upright(12f), Tilt.Upright(12f).relativeTo(Tilt.Flat(1f, 1f)))
     }
 }

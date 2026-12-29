@@ -1,5 +1,6 @@
 package com.ibnuh.measure.core
 
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 data class Vec3(val x: Float, val y: Float, val z: Float) {
@@ -32,7 +33,7 @@ fun Iterable<Vec3>.centroid(): Vec3 {
 /** Two unit vectors that span the plane with this [normal]. */
 fun planeBasis(normal: Vec3): Pair<Vec3, Vec3> {
     val n = normal.normalized()
-    val helper = if (kotlin.math.abs(n.y) < 0.9f) Vec3(0f, 1f, 0f) else Vec3(1f, 0f, 0f)
+    val helper = if (abs(n.y) < 0.9f) Vec3(0f, 1f, 0f) else Vec3(1f, 0f, 0f)
     val u = (helper cross n).normalized()
     return u to (n cross u)
 }

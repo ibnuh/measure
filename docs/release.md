@@ -11,7 +11,7 @@
 
 - [ ] Play developer account (one-time fee, identity check)
 - [ ] App name decided; the store title in `store/listing.md` is a suggestion
-- [ ] Contact details filled in at the end of `privacy-policy.md`, and the policy published at a public address
+- [ ] Website live, because the listing needs its privacy policy: https://ibnuhx.com/measure/privacy
 - [ ] App signing: choose the existing release key instead of a Google-generated one, or installed APKs can't update to the Play version
 - [x] Phone screenshots (`store/phone`)
 - [ ] Promo video on YouTube, linked in the listing

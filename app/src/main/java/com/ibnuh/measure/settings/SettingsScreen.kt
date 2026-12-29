@@ -95,10 +95,10 @@ private fun MainPage(store: SettingsStore, onBack: () -> Unit, onOpen: (Page) ->
         }
 
         Header(R.string.settings_rotation)
-        Toggle(R.string.settings_rotate_measure, R.string.settings_rotate_measure_info, settings.rotateMeasure) {
+        Toggle(R.string.settings_rotate_measure, R.string.settings_rotate_info, settings.rotateMeasure) {
             store.update { copy(rotateMeasure = it) }
         }
-        Toggle(R.string.settings_rotate_level, R.string.settings_rotate_level_info, settings.rotateLevel) {
+        Toggle(R.string.settings_rotate_level, R.string.settings_rotate_info, settings.rotateLevel) {
             store.update { copy(rotateLevel = it) }
         }
 

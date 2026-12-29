@@ -2,6 +2,8 @@
 
 An Android app that measures real things with the camera, plus a level. No ads, no account. Built with Kotlin, Jetpack Compose and ARCore.
 
+<img src="docs/store/phone/1-length.png" width="240" alt="A sideboard with its width and height measured"> <img src="docs/store/phone/2-area.png" width="240" alt="A coffee table with its area"> <img src="docs/store/phone/5-level.png" width="240" alt="The level at 0 degrees">
+
 ## Use
 
 - **Measure**: aim the ring at a surface, tap **+** to start, aim at the other end, tap **+** again. Starting on an existing point snaps to it, and closing a shape shows its area. Tap a value to see it in both unit systems or copy it. The magnifier shows a close-up of the aim. To correct a point, aim at it, tap **Move this point**, aim at the right spot and tap **+**.

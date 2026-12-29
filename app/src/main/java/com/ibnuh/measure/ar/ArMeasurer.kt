@@ -317,7 +317,6 @@ class ArMeasurer(private val context: Context, private val onFailure: () -> Unit
         }
 
         lostAt = 0L
-
         updatePositions()
         val view = FloatArray(16).also { camera.getViewMatrix(it, 0) }
         val lens = FloatArray(16).also { camera.getProjectionMatrix(it, 0, 0.05f, 50f) }

@@ -39,7 +39,8 @@ sealed interface Tilt {
 
         /**
          * [up] is the direction away from the ground, in the phone's own axes: x right, y to
-         * the top edge, z out of the screen, however the display is rotated. [last] keeps the kind from flickering near the switch.
+         * the top edge, z out of the screen, however the display is rotated. [last] keeps the
+         * kind from flickering near the switch.
          */
         fun from(up: Vec3, last: Tilt?): Tilt {
             val n = up.normalized()
