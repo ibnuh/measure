@@ -1,6 +1,6 @@
 # Measure
 
-An Android app that measures real things with the camera, plus a level. Built with Kotlin, Jetpack Compose and ARCore.
+An Android app that measures real things with the camera, plus a level. No ads, no account. Built with Kotlin, Jetpack Compose and ARCore.
 
 ## Use
 

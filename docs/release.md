@@ -13,7 +13,8 @@
 - [ ] App name decided; the store title in `store/listing.md` is a suggestion
 - [ ] Contact details filled in at the end of `privacy-policy.md`, and the policy published at a public address
 - [ ] App signing: choose the existing release key instead of a Google-generated one, or installed APKs can't update to the Play version
-- [ ] Phone screenshots
+- [x] Phone screenshots (`store/phone`)
+- [ ] Promo video on YouTube, linked in the listing
 - [ ] Data safety, content rating, ads and target audience forms
 - [ ] New personal accounts: closed test with 12 testers for 14 days in a row, then apply for production
 - [ ] Tablet, foldable and split screen tried out (Android ignores the portrait lock on large screens)
