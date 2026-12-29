@@ -159,9 +159,10 @@ private fun ArView(model: MeasureViewModel) {
             RoundButton(
                 R.drawable.ic_add, R.string.add_point,
                 onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                     measurer.placePoint()
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                 },
+                onPress = measurer::pressPoint,
                 enabled = status.canPlace, prominent = true, size = 76.dp,
             )
         }
@@ -270,6 +271,8 @@ private fun ReadingDialog(reading: Reading, units: Units, onClose: () -> Unit) {
 private fun hintText(hint: Hint): String? = when (hint) {
     Hint.STARTING -> R.string.hint_starting
     Hint.FIND_SURFACE -> R.string.hint_find_surface
+    Hint.SETTLING -> R.string.hint_settling
+    Hint.LOST_START -> R.string.hint_lost_start
     Hint.FIRST_POINT -> R.string.hint_first_point
     Hint.DARK -> R.string.hint_dark
     Hint.FAST -> R.string.hint_fast

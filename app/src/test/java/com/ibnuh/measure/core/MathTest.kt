@@ -29,8 +29,9 @@ class MathTest {
     }
 
     @Test fun `metric text`() {
-        assertEquals("45 cm", Units.METRIC.length(0.452f))
-        assertEquals("1.00 m", Units.METRIC.length(0.996f))
+        assertEquals("45.2 cm", Units.METRIC.length(0.452f))
+        assertEquals("99.6 cm", Units.METRIC.length(0.996f))
+        assertEquals("1.00 m", Units.METRIC.length(0.9996f))
         assertEquals("2.35 m", Units.METRIC.length(2.346f))
         assertEquals("600 cm²", Units.METRIC.area(0.06f))
         assertEquals("1.50 m²", Units.METRIC.area(1.5f))
@@ -38,6 +39,7 @@ class MathTest {
 
     @Test fun `imperial text`() {
         assertEquals("½″", Units.IMPERIAL.length(0.0127f))
+        assertEquals("7¼″", Units.IMPERIAL.length(0.184f))
         assertEquals("7½″", Units.IMPERIAL.length(0.1905f))
         assertEquals("1′", Units.IMPERIAL.length(0.3048f))
         assertEquals("1′", Units.IMPERIAL.length(0.303f))

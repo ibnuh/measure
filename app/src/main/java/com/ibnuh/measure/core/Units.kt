@@ -12,20 +12,16 @@ enum class Units {
 
     fun length(meters: Float): String = when (this) {
         METRIC -> {
-            val cm = (meters * 100).roundToInt()
-            if (cm < 100) "$cm cm" else decimal(meters, "m")
+            val mm = (meters * 1000).roundToInt()
+            if (mm < 1000) String.format(Locale.getDefault(), "%.1f cm", mm / 10f) else decimal(meters, "m")
         }
         IMPERIAL -> {
-            // Half an inch is about as fine as AR tracking can resolve.
-            val halves = (meters * INCHES_PER_METER * 2).roundToInt()
-            val feet = halves / 24
-            val inches = halves % 24
-            val whole = inches / 2
-            val inchText = when {
-                inches % 2 == 0 -> "$whole″"
-                whole == 0 -> "½″"
-                else -> "$whole½″"
-            }
+            val quarters = (meters * INCHES_PER_METER * 4).roundToInt()
+            val feet = quarters / 48
+            val inches = quarters % 48
+            val whole = inches / 4
+            val fraction = listOf("", "¼", "½", "¾")[inches % 4]
+            val inchText = if (whole == 0 && fraction.isNotEmpty()) "$fraction″" else "$whole$fraction″"
             if (feet == 0) inchText else if (inches == 0) "$feet′" else "$feet′ $inchText"
         }
     }

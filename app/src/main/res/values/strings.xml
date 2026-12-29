@@ -17,6 +17,8 @@
 
     <string name="hint_starting">Starting camera</string>
     <string name="hint_find_surface">Move your phone slowly to find a surface</string>
+    <string name="hint_settling">Move your phone slowly from side to side</string>
+    <string name="hint_lost_start">Lost your starting point. Aim back at it</string>
     <string name="hint_first_point">Aim at a corner or edge and add a point</string>
     <string name="hint_dark">Too dark. Turn on more light</string>
     <string name="hint_fast">Moving too fast. Slow down</string>
