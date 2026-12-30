@@ -13,6 +13,7 @@ data class Settings(
     val levelTenths: Boolean = false,
     val vibrate: Boolean = true,
     val magnifier: Boolean = true,
+    val autofocus: Boolean = false,
 )
 
 /** What the user chose, kept across restarts. */
@@ -28,6 +29,7 @@ class SettingsStore(context: Context) {
                 levelTenths = prefs.getBoolean(LEVEL_TENTHS, default.levelTenths),
                 vibrate = prefs.getBoolean(VIBRATE, default.vibrate),
                 magnifier = prefs.getBoolean(MAGNIFIER, default.magnifier),
+                autofocus = prefs.getBoolean(AUTOFOCUS, default.autofocus),
             )
         },
     )
@@ -48,6 +50,7 @@ class SettingsStore(context: Context) {
             putBoolean(LEVEL_TENTHS, new.levelTenths)
             putBoolean(VIBRATE, new.vibrate)
             putBoolean(MAGNIFIER, new.magnifier)
+            putBoolean(AUTOFOCUS, new.autofocus)
         }
     }
 
@@ -58,6 +61,7 @@ class SettingsStore(context: Context) {
         const val LEVEL_TENTHS = "level_tenths"
         const val VIBRATE = "vibrate"
         const val MAGNIFIER = "magnifier"
+        const val AUTOFOCUS = "autofocus"
         const val CAMERA_REFUSED = "camera_refused"
     }
 }

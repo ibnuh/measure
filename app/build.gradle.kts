@@ -21,8 +21,8 @@ android {
         applicationId = "com.ibnuh.measure"
         minSdk = 29
         targetSdk = 37
-        versionCode = 8
-        versionName = "1.0.0"
+        versionCode = 9
+        versionName = "1.1.0-rc1"
     }
 
     signingConfigs {

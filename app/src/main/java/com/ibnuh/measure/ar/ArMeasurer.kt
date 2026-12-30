@@ -147,7 +147,7 @@ class ArMeasurer(private val context: Context, private val onFailure: () -> Unit
     )
 
     /** Starts the session, creating it the first time. ARCore must already be installed. */
-    fun resume() {
+    fun resume(autofocus: Boolean) {
         if (broken) {
             // Its points are gone with it.
             close()
@@ -158,7 +158,8 @@ class ArMeasurer(private val context: Context, private val onFailure: () -> Unit
             broken = false
         }
         try {
-            val s = session ?: Session(context).also { session = it; configure(it) }
+            val s = session ?: Session(context).also { session = it }
+            configure(s, autofocus)
             s.resume()
         } catch (e: FatalException) {
             broken = true
@@ -168,11 +169,11 @@ class ArMeasurer(private val context: Context, private val onFailure: () -> Unit
         running = true
     }
 
-    private fun configure(session: Session) = session.configure(
+    private fun configure(session: Session, autofocus: Boolean) = session.configure(
         Config(session).apply {
             updateMode = Config.UpdateMode.LATEST_CAMERA_IMAGE
-            // Google advises this for tracking: refocusing changes how the lens sees the room.
-            focusMode = Config.FocusMode.FIXED
+            // Google advises fixed focus for tracking: refocusing changes how the lens sees the room.
+            focusMode = if (autofocus) Config.FocusMode.AUTO else Config.FocusMode.FIXED
             planeFindingMode = Config.PlaneFindingMode.HORIZONTAL_AND_VERTICAL
             lightEstimationMode = Config.LightEstimationMode.DISABLED
             if (session.isDepthModeSupported(Config.DepthMode.AUTOMATIC)) {

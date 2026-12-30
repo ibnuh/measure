@@ -53,7 +53,7 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Returns whether the AR session is running. */
-    fun resumeMeasuring(): Boolean = guarded { measurer.resume() }
+    fun resumeMeasuring(): Boolean = guarded { measurer.resume(settings.settings.value.autofocus) }
 
     private fun guarded(block: () -> Unit): Boolean = try {
         block()

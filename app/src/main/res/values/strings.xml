@@ -60,6 +60,8 @@
     <string name="settings_imperial">Imperial (in, ft)</string>
     <string name="settings_magnifier">Magnifier</string>
     <string name="settings_magnifier_info">Shows a close-up of where you\'re aiming</string>
+    <string name="settings_autofocus">Autofocus</string>
+    <string name="settings_autofocus_info">Sharper up close, but measurements may be less accurate</string>
     <string name="settings_rotation">Rotation</string>
     <string name="settings_rotate_measure">Rotate the Measure tab</string>
     <string name="settings_rotate_info">Turns with your phone, even when auto-rotate is off</string>

@@ -75,6 +75,9 @@ private fun MainPage(store: SettingsStore, onBack: () -> Unit, onOpen: (Page) ->
         Toggle(R.string.settings_magnifier, R.string.settings_magnifier_info, settings.magnifier) {
             store.update { copy(magnifier = it) }
         }
+        Toggle(R.string.settings_autofocus, R.string.settings_autofocus_info, settings.autofocus) {
+            store.update { copy(autofocus = it) }
+        }
 
         Header(R.string.settings_rotation)
         Toggle(R.string.settings_rotate_measure, R.string.settings_rotate_info, settings.rotateMeasure) {
